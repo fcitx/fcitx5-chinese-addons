@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-chinese-addons\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-09-04 20:24+0000\n"
+"POT-Creation-Date: 2026-12-21 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:30+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
@@ -73,19 +73,19 @@ msgstr "{0}: Ingen motsvarande kod."
 msgid "{0} is not in table."
 msgstr "{0} finns inte i tabellen."
 
-#: im/table/state.cpp:1063
+#: im/table/state.cpp:1064
 msgid " for "
 msgstr " för "
 
-#: im/table/state.cpp:1066
+#: im/table/state.cpp:1067
 msgid " Return for "
-msgstr " Returnera för "
+msgstr " Retur för "
 
-#: im/table/state.cpp:1384
+#: im/table/state.cpp:1385
 msgid "Select candidate to be removed from history:"
 msgstr "Välj kandidaten som ska tas bort från historiken:"
 
-#: im/table/ime.h:35 im/pinyin/pinyin.cpp:1131
+#: im/table/ime.h:35 im/pinyin/pinyin.cpp:1165
 msgid "No"
 msgstr "Nej"
 
@@ -121,23 +121,23 @@ msgstr "Föregående sida"
 msgid "Next page"
 msgstr "Nästa sida"
 
-#: im/table/ime.h:65 im/pinyin/pinyin.h:262
+#: im/table/ime.h:65 im/pinyin/pinyin.h:260
 msgid "Previous Candidate"
 msgstr "Föregående kandidat"
 
-#: im/table/ime.h:71 im/pinyin/pinyin.h:268
+#: im/table/ime.h:71 im/pinyin/pinyin.h:266
 msgid "Next Candidate"
 msgstr "Nästa kandidat"
 
-#: im/table/ime.h:77 im/pinyin/pinyin.h:274
+#: im/table/ime.h:77 im/pinyin/pinyin.h:272
 msgid "Select Current Candidate"
 msgstr "Välj aktuell kandidat"
 
-#: im/table/ime.h:83 im/pinyin/pinyin.h:288
+#: im/table/ime.h:83 im/pinyin/pinyin.h:286
 msgid "Select Second Candidate"
 msgstr "Välj andra kandidaten"
 
-#: im/table/ime.h:90 im/pinyin/pinyin.h:295
+#: im/table/ime.h:90 im/pinyin/pinyin.h:293
 msgid "Select Third Candidate"
 msgstr "Välj tredje kandidaten"
 
@@ -145,7 +145,7 @@ msgstr "Välj tredje kandidaten"
 msgid "Selection"
 msgstr "Urval"
 
-#: im/table/ime.h:106 im/pinyin/pinyin.h:173
+#: im/table/ime.h:106 im/pinyin/pinyin.h:171
 msgid "Candidates Per Page"
 msgstr "Kandidater per sida"
 
@@ -161,12 +161,11 @@ msgid ""
 msgstr ""
 "0 innebär att inga kandidater visas och att ett särskilt läge för "
 "sammansättningstabeller aktiveras. Då kan du inte välja kandidat manuellt. "
-"Detta kan passa tabeller som endast bygger på automatiskt urval. Det "
-"inaktiverar även implicit många vanliga tangentfunktioner: Retur för att "
-"bekräfta kod, Tab för att välja kandidat samt markörflyttningstangenter "
-"(t.ex. piltangenter, Page Up/Down) för automatiskt urval och vidarebefordrar "
-"markörflyttningstangenter till klienten, för att efterlikna en upplevelse "
-"som liknar en sammansättningstabell."
+"Detta kan passa tabeller som endast bygger på automatiskt urval. Flera "
+"vanliga tangentfunktioner inaktiveras också. Retur bekräftar kod, Tabb "
+"väljer kandidat och navigeringstangenter som piltangenter och Page Up/Down "
+"utlöser automatiskt urval och skickas vidare till klienten för att "
+"efterlikna beteendet hos en sammansättningstabell."
 
 #: im/table/ime.h:120
 msgid "Table Global Options"
@@ -204,11 +203,11 @@ msgstr "Ignorera inbyggd interpunktion"
 msgid "First candidate as Preedit"
 msgstr "Första kandidaten som förredigering"
 
-#: im/table/ime.h:147 im/pinyin/pinyin.h:210
+#: im/table/ime.h:147 im/pinyin/pinyin.h:208
 msgid "Fix embedded preedit cursor at the beginning of the preedit"
 msgstr "Lås den inbäddade förredigeringsmarkören i början av förredigeringen"
 
-#: im/table/ime.h:152 im/pinyin/pinyin.h:352
+#: im/table/ime.h:152 im/pinyin/pinyin.h:350
 msgid "Key to trigger quickphrase"
 msgstr "Tangent för att utlösa snabbfras"
 
@@ -249,8 +248,8 @@ msgid ""
 "When available, system language model will be loaded for given language and "
 "provide ability to give better context based order."
 msgstr ""
-"När en systemspråkmodell är tillgänglig läses den in för det aktuella "
-"språket och kan ge en mer kontextbaserad ordning."
+"När en språkmodell finns tillgänglig i systemet läses den in för det "
+"aktuella språket och kan ge en bättre kontextbaserad ordning."
 
 #: im/table/ime.h:185
 msgid "Sort candidates based on current context"
@@ -262,9 +261,8 @@ msgid ""
 "disable this option if you want the candidate order to be stable regardless "
 "of the history."
 msgstr ""
-"Ordna kandidaterna utifrån ordet som du redan har skrivit. Du kan vilja "
-"inaktivera alternativet om kandidatordningen ska vara stabil oavsett "
-"historiken."
+"Ordna kandidaterna utifrån ordet du redan har skrivit. Du kan inaktivera "
+"alternativet om kandidatordningen ska vara stabil oavsett historiken."
 
 #: im/table/ime.h:196
 msgid "Wildcard matching Key"
@@ -272,7 +270,7 @@ msgstr "Tangent för jokerteckenmatchning"
 
 #: im/table/ime.h:201
 msgid "Prefix key to trigger Pinyin"
-msgstr "Prefixnyckel för att utlösa pinyin"
+msgstr "Prefixtangent för att aktivera pinyin"
 
 #: im/table/ime.h:205
 msgid "Auto select candidate"
@@ -391,7 +389,7 @@ msgstr ""
 msgid "Exact Match"
 msgstr "Exakt matchning"
 
-#: im/table/ime.h:296 im/pinyin/pinyin.h:239
+#: im/table/ime.h:296 im/pinyin/pinyin.h:237
 msgid "Learning"
 msgstr "Inlärning"
 
@@ -427,35 +425,35 @@ msgstr "Automatisk regeluppsättning"
 msgid "Do not display"
 msgstr "Visa inte"
 
-#: im/table/engine.h:53 im/pinyin/pinyin.h:102 im/table/zrm.conf.in.in:2
+#: im/table/engine.h:53 im/pinyin/pinyin.h:100 im/table/zrm.conf.in.in:2
 msgid "Ziranma"
 msgstr "Ziranma"
 
-#: im/table/engine.h:53 im/pinyin/pinyin.h:102
+#: im/table/engine.h:53 im/pinyin/pinyin.h:100
 msgid "MS"
 msgstr "MS"
 
-#: im/table/engine.h:54 im/pinyin/pinyin.h:103
+#: im/table/engine.h:54 im/pinyin/pinyin.h:101
 msgid "Ziguang"
 msgstr "Ziguang"
 
-#: im/table/engine.h:54 im/pinyin/pinyin.h:103
+#: im/table/engine.h:54 im/pinyin/pinyin.h:101
 msgid "ABC"
 msgstr "ABC"
 
-#: im/table/engine.h:55 im/pinyin/pinyin.h:104
+#: im/table/engine.h:55 im/pinyin/pinyin.h:102
 msgid "Zhongwenzhixing"
 msgstr "Zhongwenzhixing"
 
-#: im/table/engine.h:55 im/pinyin/pinyin.h:104
+#: im/table/engine.h:55 im/pinyin/pinyin.h:102
 msgid "PinyinJiajia"
 msgstr "PinyinJiajia"
 
-#: im/table/engine.h:56 im/pinyin/pinyin.h:105
+#: im/table/engine.h:56 im/pinyin/pinyin.h:103
 msgid "Xiaohe"
 msgstr "Xiaohe"
 
-#: im/table/engine.h:56 im/pinyin/pinyin.h:105
+#: im/table/engine.h:56 im/pinyin/pinyin.h:103
 msgid "Custom"
 msgstr "Anpassad"
 
@@ -463,7 +461,7 @@ msgstr "Anpassad"
 msgid "Modify dictionary"
 msgstr "Ändra ordbok"
 
-#: im/table/engine.h:66 im/table/candidate.cpp:118 im/pinyin/pinyin.h:242
+#: im/table/engine.h:66 im/table/candidate.cpp:118 im/pinyin/pinyin.h:240
 msgid "Forget word"
 msgstr "Glöm ord"
 
@@ -475,7 +473,7 @@ msgstr "Slå upp pinyin"
 msgid "Display Shuangpin when looking up pinyin"
 msgstr "Visa Shuangpin när pinyin slås upp"
 
-#: im/table/engine.h:80 im/pinyin/pinyin.h:214
+#: im/table/engine.h:80 im/pinyin/pinyin.h:212
 msgid "Enable Prediction"
 msgstr "Aktivera förutsägelse"
 
@@ -483,21 +481,21 @@ msgstr "Aktivera förutsägelse"
 msgid "Prediction Size"
 msgstr "Förutsägelsestorlek"
 
-#: im/table/candidate.cpp:84 im/pinyin/pinyincandidate.cpp:224
+#: im/table/candidate.cpp:84 im/pinyin/pinyincandidate.cpp:226
 msgid "(Half)"
 msgstr "(Halv)"
 
-#: im/table/engine.cpp:91 im/table/engine.cpp:99 im/pinyin/pinyin.cpp:935
-#: im/pinyin/pinyin.cpp:945
+#: im/table/engine.cpp:91 im/table/engine.cpp:99 im/pinyin/pinyin.cpp:969
+#: im/pinyin/pinyin.cpp:979
 msgid "Prediction Enabled"
 msgstr "Förutsägelse aktiverad"
 
-#: im/table/engine.cpp:92 im/table/engine.cpp:100 im/pinyin/pinyin.cpp:936
-#: im/pinyin/pinyin.cpp:946
+#: im/table/engine.cpp:92 im/table/engine.cpp:100 im/pinyin/pinyin.cpp:970
+#: im/pinyin/pinyin.cpp:980
 msgid "Prediction Disabled"
 msgstr "Förutsägelse inaktiverad"
 
-#: im/table/engine.cpp:93 im/pinyin/pinyin.cpp:937
+#: im/table/engine.cpp:93 im/pinyin/pinyin.cpp:971
 msgid "Show prediction words"
 msgstr "Visa förutsagda ord"
 
@@ -505,237 +503,237 @@ msgstr "Visa förutsagda ord"
 msgid "Not available"
 msgstr "Inte tillgänglig"
 
-#: im/pinyin/pinyin.h:86
+#: im/pinyin/pinyin.h:84
 msgid "Clear"
 msgstr "Rensa"
 
-#: im/pinyin/pinyin.h:87
+#: im/pinyin/pinyin.h:85
 msgid "Commit current preedit"
 msgstr "Bekräfta aktuell förredigering"
 
-#: im/pinyin/pinyin.h:88
+#: im/pinyin/pinyin.h:86
 msgid "Commit default selection"
 msgstr "Bekräfta standardval"
 
-#: im/pinyin/pinyin.h:105
+#: im/pinyin/pinyin.h:103
 msgid "GB Standard"
 msgstr "GB-standard"
 
-#: im/pinyin/pinyin.h:109
+#: im/pinyin/pinyin.h:107
 msgid "Do not show"
 msgstr "Visa inte"
 
-#: im/pinyin/pinyin.h:110
+#: im/pinyin/pinyin.h:108
 msgid "Composing pinyin"
 msgstr "Komponerar pinyin"
 
-#: im/pinyin/pinyin.h:110
+#: im/pinyin/pinyin.h:108
 msgid "Commit preview"
 msgstr "Bekräftelseförhandsvisning"
 
-#: im/pinyin/pinyin.h:119
+#: im/pinyin/pinyin.h:117
 msgid "Only Clear candidates"
 msgstr "Rensa endast kandidater"
 
-#: im/pinyin/pinyin.h:120
+#: im/pinyin/pinyin.h:118
 msgid "Clear candidates & backspace"
 msgstr "Rensa kandidater och backsteg"
 
-#: im/pinyin/pinyin.h:121
+#: im/pinyin/pinyin.h:119
 msgid "Backspace when not using on-screen keyboard"
 msgstr "Backsteg när skärmtangentbordet inte används"
 
-#: im/pinyin/pinyin.h:128
+#: im/pinyin/pinyin.h:126
 msgid "None"
 msgstr "Ingen"
 
-#: im/pinyin/pinyin.h:128
+#: im/pinyin/pinyin.h:126
 msgid "QWERTY"
 msgstr "QWERTY"
 
-#: im/pinyin/pinyin.h:131
+#: im/pinyin/pinyin.h:129
 msgid "ue -> ve"
 msgstr "ue → ve"
 
-#: im/pinyin/pinyin.h:132
+#: im/pinyin/pinyin.h:130
 msgid "Common Typo"
 msgstr "Vanligt skrivfel"
 
-#: im/pinyin/pinyin.h:134
+#: im/pinyin/pinyin.h:132
 msgid "Match Letter in lower case"
 msgstr "Matcha gemen bokstav"
 
-#: im/pinyin/pinyin.h:135
+#: im/pinyin/pinyin.h:133
 msgid "Inner Segment (xian -> xi'an)"
 msgstr "Inre segment (xian → xi'an)"
 
-#: im/pinyin/pinyin.h:137
+#: im/pinyin/pinyin.h:135
 msgid "Inner Segment for Short Pinyin (qie -> qi'e)"
 msgstr "Inre segment för kort pinyin (qie → qi'e)"
 
-#: im/pinyin/pinyin.h:140
+#: im/pinyin/pinyin.h:138
 msgid "Match partial finals (e -> en, eng, ei)"
 msgstr "Matcha delvisa slutljud (e → en, eng, ei)"
 
-#: im/pinyin/pinyin.h:144
+#: im/pinyin/pinyin.h:142
 msgid "Match partial shuangpin if input length is longer than 4"
 msgstr "Matcha delvis shuangpin om inmatningslängden är längre än 4"
 
-#: im/pinyin/pinyin.h:145
+#: im/pinyin/pinyin.h:143
 msgid "u <-> v"
 msgstr "u ↔ v"
 
-#: im/pinyin/pinyin.h:146
+#: im/pinyin/pinyin.h:144
 msgid "an <-> ang"
 msgstr "an ↔ ang"
 
-#: im/pinyin/pinyin.h:147
+#: im/pinyin/pinyin.h:145
 msgid "en <-> eng"
 msgstr "en ↔ eng"
 
-#: im/pinyin/pinyin.h:148
+#: im/pinyin/pinyin.h:146
 msgid "ian <-> iang"
 msgstr "ian ↔ iang"
 
-#: im/pinyin/pinyin.h:149
+#: im/pinyin/pinyin.h:147
 msgid "in <-> ing"
 msgstr "in ↔ ing"
 
-#: im/pinyin/pinyin.h:150
+#: im/pinyin/pinyin.h:148
 msgid "u <-> ou"
 msgstr "u ↔ ou"
 
-#: im/pinyin/pinyin.h:151
+#: im/pinyin/pinyin.h:149
 msgid "uan <-> uang"
 msgstr "uan ↔ uang"
 
-#: im/pinyin/pinyin.h:152
+#: im/pinyin/pinyin.h:150
 msgid "c <-> ch"
 msgstr "c ↔ ch"
 
-#: im/pinyin/pinyin.h:153
+#: im/pinyin/pinyin.h:151
 msgid "f <-> h"
 msgstr "f ↔ h"
 
-#: im/pinyin/pinyin.h:154
+#: im/pinyin/pinyin.h:152
 msgid "l <-> n"
 msgstr "l ↔ n"
 
-#: im/pinyin/pinyin.h:155
+#: im/pinyin/pinyin.h:153
 msgid "l <-> r"
 msgstr "l ↔ r"
 
-#: im/pinyin/pinyin.h:156
+#: im/pinyin/pinyin.h:154
 msgid "s <-> sh"
 msgstr "s ↔ sh"
 
-#: im/pinyin/pinyin.h:157
+#: im/pinyin/pinyin.h:155
 msgid "z <-> zh"
 msgstr "z ↔ zh"
 
-#: im/pinyin/pinyin.h:159
+#: im/pinyin/pinyin.h:157
 msgid "Correction Layout"
 msgstr "Korrigeringslayout"
 
-#: im/pinyin/pinyin.h:168
+#: im/pinyin/pinyin.h:166
 msgid "Shuangpin Profile"
 msgstr "Shuangpin-profil"
 
-#: im/pinyin/pinyin.h:171
+#: im/pinyin/pinyin.h:169
 msgid "Show current shuangpin mode"
 msgstr "Visa aktuellt shuangpin-läge"
 
-#: im/pinyin/pinyin.h:175
+#: im/pinyin/pinyin.h:173
 msgid "Show English Candidates"
 msgstr "Visa engelska kandidater"
 
-#: im/pinyin/pinyin.h:177
+#: im/pinyin/pinyin.h:175
 msgid "Show symbol candidates"
 msgstr "Visa symbolkandidater"
 
-#: im/pinyin/pinyin.h:179
+#: im/pinyin/pinyin.h:177
 msgid "Show Chaizi candidates"
 msgstr "Visa Chaizi-kandidater"
 
-#: im/pinyin/pinyin.h:182
+#: im/pinyin/pinyin.h:180
 msgid "Enable more Characters after Unicode CJK Extension B"
 msgstr "Aktivera fler tecken efter Unicode CJK-utökning B"
 
-#: im/pinyin/pinyin.h:186
+#: im/pinyin/pinyin.h:184
 msgid ""
 "Show stroke candidates when typing with h(一), s(丨), p(丿), n(㇏), z(𠃍)"
 msgstr ""
 "Visa slagkandidater när du skriver med h(一), s(丨), p(丿), n(㇏), z(𠃍)"
 
-#: im/pinyin/pinyin.h:190
+#: im/pinyin/pinyin.h:188
 msgid "Enable Cloud Pinyin"
 msgstr "Aktivera moln-pinyin"
 
-#: im/pinyin/pinyin.h:192
+#: im/pinyin/pinyin.h:190
 msgid "Configure Cloud Pinyin"
 msgstr "Konfigurera moln-pinyin"
 
-#: im/pinyin/pinyin.h:196
+#: im/pinyin/pinyin.h:194
 msgid "Cloud Pinyin Candidate Order"
 msgstr "Kandidatordning för moln-pinyin"
 
-#: im/pinyin/pinyin.h:200
+#: im/pinyin/pinyin.h:198
 msgid "Show animation when Cloud Pinyin is loading"
 msgstr "Visa animering medan moln-pinyin läses in"
 
-#: im/pinyin/pinyin.h:203
+#: im/pinyin/pinyin.h:201
 msgid "Always show Cloud Pinyin place holder"
 msgstr "Visa alltid platshållare för moln-pinyin"
 
-#: im/pinyin/pinyin.h:206
+#: im/pinyin/pinyin.h:204
 msgid "Preedit Mode"
 msgstr "Förredigeringsläge"
 
-#: im/pinyin/pinyin.h:213
+#: im/pinyin/pinyin.h:211
 msgid "Show complete pinyin in preedit"
 msgstr "Visa fullständig pinyin i förredigeringen"
 
-#: im/pinyin/pinyin.h:219
+#: im/pinyin/pinyin.h:217
 msgid "Keep the current typed text for next input prediction"
-msgstr "Behåll den aktuella skrivna texten för nästa inmatningsförutsägelse"
+msgstr "Behåll den aktuella texten för att förutsäga nästa inmatning"
+
+#: im/pinyin/pinyin.h:221
+msgid "Keep the current typed text for future prediction."
+msgstr "Behåll den aktuella texten för framtida förutsägelser."
 
 #: im/pinyin/pinyin.h:223
-msgid "Keep the current typed text for future prediction."
-msgstr "Behåll den aktuella skrivna texten för framtida förutsägelser."
-
-#: im/pinyin/pinyin.h:225
 msgid "Number of Predictions"
 msgstr "Antal förutsägelser"
 
-#: im/pinyin/pinyin.h:231
+#: im/pinyin/pinyin.h:229
 msgid "Backspace behavior on prediction"
 msgstr "Backstegsbeteende vid förutsägelse"
 
-#: im/pinyin/pinyin.h:237
+#: im/pinyin/pinyin.h:235
 msgid "Action when switching input method"
 msgstr "Åtgärd vid byte av inmatningsmetod"
 
-#: im/pinyin/pinyin.h:248
+#: im/pinyin/pinyin.h:246
 msgid "Previous Page"
 msgstr "Föregående sida"
 
-#: im/pinyin/pinyin.h:255
+#: im/pinyin/pinyin.h:253
 msgid "Next Page"
 msgstr "Nästa sida"
 
-#: im/pinyin/pinyin.h:280
+#: im/pinyin/pinyin.h:278
 msgid "Commit Raw Input"
 msgstr "Bekräfta råindata"
 
-#: im/pinyin/pinyin.h:300
+#: im/pinyin/pinyin.h:298
 msgid "Use Keypad as Selection key"
 msgstr "Använd siffertangenter som valtangenter"
 
-#: im/pinyin/pinyin.h:304
+#: im/pinyin/pinyin.h:302
 msgid "Choose Character from Phrase"
 msgstr "Välj tecken från fras"
 
-#: im/pinyin/pinyin.h:308
+#: im/pinyin/pinyin.h:306
 msgid ""
 "N-th key in the option will select the N-th character in the current "
 "candidate."
@@ -743,66 +741,65 @@ msgstr ""
 "Den N:e tangenten i alternativet väljer det N:e tecknet i den aktuella "
 "kandidaten."
 
-#: im/pinyin/pinyin.h:312
+#: im/pinyin/pinyin.h:310
 msgid "Choose Last Character from Phrase"
 msgstr "Välj sista tecknet från frasen"
 
-#: im/pinyin/pinyin.h:315
+#: im/pinyin/pinyin.h:313
 msgid "Use BackSpace to cancel the selection"
-msgstr "Använd Backspace för att avbryta valet"
+msgstr "Använd Backsteg för att avbryta valet"
 
-#: im/pinyin/pinyin.h:320
+#: im/pinyin/pinyin.h:318
 msgid "Filter by stroke"
-msgstr "Filtrera efter slag"
+msgstr "Filtrera efter streck"
 
-#: im/pinyin/pinyin.h:324
+#: im/pinyin/pinyin.h:322
 msgid "Number of Sentences"
 msgstr "Antal meningar"
 
-#: im/pinyin/pinyin.h:329
+#: im/pinyin/pinyin.h:327
 msgid "Number of Phrase Candidates"
 msgstr "Antal fraskandidater"
 
-#: im/pinyin/pinyin.h:333
+#: im/pinyin/pinyin.h:331
 msgid "Set to 0 will show all candidates."
 msgstr "Om värdet sätts till 0 visas alla kandidater."
 
-#: im/pinyin/pinyin.h:336
+#: im/pinyin/pinyin.h:334
 msgid "Prompt long word length when input length over (0 for disable)"
-msgstr ""
-"Visa lång ordlängd när inmatningslängden överstiger (0 för att inaktivera)"
+msgstr "Visa ledtext när ordlängden överstiger gränsen (0 för att inaktivera)"
 
-#: im/pinyin/pinyin.h:338
+#: im/pinyin/pinyin.h:336
 msgid "Manage Dictionaries"
 msgstr "Hantera ordböcker"
 
-#: im/pinyin/pinyin.h:340
+#: im/pinyin/pinyin.h:338
 msgid "Manage Custom Phrase"
 msgstr "Hantera egna fraser"
 
-#: im/pinyin/pinyin.h:343 modules/punctuation/punctuation.cpp:267
+#: im/pinyin/pinyin.h:341 modules/punctuation/punctuation.cpp:267
 #: modules/punctuation/punctuation.cpp:269
 #: modules/punctuation/punctuation.conf.in.in:2
 msgid "Punctuation"
 msgstr "Interpunktion"
 
-#: im/pinyin/pinyin.h:347
+#: im/pinyin/pinyin.h:345
 msgid "Configure Simplified/Traditional Chinese Conversion"
 msgstr "Konfigurera konvertering mellan förenklad och traditionell kinesiska"
 
-#: im/pinyin/pinyin.h:356
+#: im/pinyin/pinyin.h:354
 msgid "Use V to trigger quickphrase"
 msgstr "Använd V för att utlösa snabbfras"
 
-#: im/pinyin/pinyin.h:357
+#: im/pinyin/pinyin.h:355
 msgid "Quick Phrase"
 msgstr "Snabbfras"
 
-#: im/pinyin/pinyin.h:364
+#: im/pinyin/pinyin.h:362
 msgid "Regular expression to trigger quick phrase"
 msgstr "Reguljärt uttryck för att utlösa snabbfras"
 
-#: im/pinyin/pinyin.h:367
+#: im/pinyin/pinyin.h:365
 msgid ""
 "Enter quickphrase mode when current input matches any regular expression "
 "from the list."
@@ -810,23 +807,23 @@ msgstr ""
 "Öppna snabbfrasläget när aktuell inmatning matchar något reguljärt uttryck i "
 "listan."
 
-#: im/pinyin/pinyin.h:370
+#: im/pinyin/pinyin.h:368
 msgid "Fuzzy Pinyin"
 msgstr "Fuzzy-pinyin"
 
-#: im/pinyin/pinyincandidate.cpp:417
+#: im/pinyin/pinyincandidate.cpp:419
 msgid "Forget candidate"
 msgstr "Glöm kandidat"
 
-#: im/pinyin/pinyincandidate.cpp:428
+#: im/pinyin/pinyincandidate.cpp:430
 msgid "Pin to top as custom phrase"
 msgstr "Fäst överst som egen fras"
 
-#: im/pinyin/pinyincandidate.cpp:434
+#: im/pinyin/pinyincandidate.cpp:436
 msgid "Delete from custom phrase"
 msgstr "Ta bort från egen fras"
 
-#: im/pinyin/pinyin.cpp:1120
+#: im/pinyin/pinyin.cpp:1154
 msgid ""
 "Do you want to enable cloudpinyin now for better prediction? You can always "
 "toggle it later in configuration."
@@ -834,7 +831,7 @@ msgstr ""
 "Vill du aktivera moln-pinyin nu för bättre förutsägelser? Du kan alltid "
 "ändra detta senare i konfigurationen."
 
-#: im/pinyin/pinyin.cpp:1125
+#: im/pinyin/pinyin.cpp:1159
 #, c++-format
 msgid ""
 "Do you want to enable cloudpinyin now for better prediction? You can always "
@@ -843,45 +840,45 @@ msgstr ""
 "Vill du aktivera moln-pinyin nu för bättre förutsägelser? Du kan alltid "
 "ändra detta senare i konfigurationen eller genom att trycka på {}."
 
-#: im/pinyin/pinyin.cpp:1130
+#: im/pinyin/pinyin.cpp:1164
 msgid "Yes"
 msgstr "Ja"
 
-#: im/pinyin/pinyin.cpp:1134 im/pinyin/pinyin.cpp:1418
+#: im/pinyin/pinyin.cpp:1168 im/pinyin/pinyin.cpp:1452
 #: im/pinyin/pinyin-addon.conf.in.in:2 im/pinyin/pinyin.conf.in:2
 msgid "Pinyin"
 msgstr "Pinyin"
 
-#: im/pinyin/pinyin.cpp:1134
+#: im/pinyin/pinyin.cpp:1168
 msgid "Enable Cloudpinyin"
 msgstr "Aktivera moln-pinyin"
 
-#: im/pinyin/pinyin.cpp:1419
+#: im/pinyin/pinyin.cpp:1453
 msgid "Cloud Pinyin Status"
 msgstr "Status för moln-pinyin"
 
-#: im/pinyin/pinyin.cpp:1420
+#: im/pinyin/pinyin.cpp:1454
 msgid "Cloud Pinyin is enabled."
 msgstr "Moln-pinyin är aktiverat."
 
-#: im/pinyin/pinyin.cpp:1421
+#: im/pinyin/pinyin.cpp:1455
 msgid "Cloud Pinyin is disabled."
 msgstr "Moln-pinyin är inaktiverat."
 
-#: im/pinyin/pinyin.cpp:1604
+#: im/pinyin/pinyin.cpp:1638
 msgid "[Stroke Filtering]"
 msgstr "[Slagfiltrering]"
 
-#: im/pinyin/pinyin.cpp:1670
+#: im/pinyin/pinyin.cpp:1671
 msgid "[Select the word to remove from history]"
 msgstr "[Välj ordet som ska tas bort från historiken]"
 
-#: im/pinyin/pinyin.cpp:1991
+#: im/pinyin/pinyin.cpp:1992
 #, c++-format
 msgid "Press {} for {} and Return for {}"
 msgstr "Tryck på {} för {} och Retur för {}"
 
-#: im/pinyin/pinyin.cpp:1994
+#: im/pinyin/pinyin.cpp:1995
 #, c++-format
 msgid "Press {} for {}"
 msgstr "Tryck på {} för {}"
@@ -1007,11 +1004,11 @@ msgstr "Från &fil"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:50
 msgid "From &Sogou Cell Dictionary File"
-msgstr "Från &Sogou Cell-ordlistefil"
+msgstr "Från &Sogou Cell-ordboksfil"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:52
 msgid "&Browse Sogou Cell Dictionary Online"
-msgstr "&Bläddra bland Sogou Cell-ordlistor på nätet"
+msgstr "&Bläddra i Sogou Cell-ordboken på nätet"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:59
 msgid "&Clear User Data"
@@ -1023,15 +1020,15 @@ msgstr "Rensa &alla data"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:107
 msgid "Pinyin dictionary manager"
-msgstr "Pinyin-ordlistehanterare"
+msgstr "Hanterare för Pinyin-ordböcker"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:114
 msgid "Input Dictionary Name"
-msgstr "Indataordlistans namn"
+msgstr "Ange ordbokens namn"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:114
 msgid "New Dictionary Name:"
-msgstr "Nytt ordlistenamn:"
+msgstr "Nytt ordboksnamn:"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:127
 msgid "Failed to create directory"
@@ -1056,15 +1053,15 @@ msgstr ""
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:154
 msgid "Dictionary already exists"
-msgstr "Ordlistan finns redan"
+msgstr "Ordboken finns redan"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:155
 msgid "%1 already exists, do you want to overwrite this dictionary?"
-msgstr "%1 finns redan. Vill du skriva över den här ordlistan?"
+msgstr "%1 finns redan. Vill du skriva över den här ordboken?"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:174
 msgid "Select Dictionary File"
-msgstr "Välj ordlistefil"
+msgstr "Välj ordboksfil"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:215
 msgid "Select scel file"
@@ -1086,7 +1083,7 @@ msgstr "Bekräfta borttagning"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:346
 msgid "Are you sure to delete all dictionaries?"
-msgstr "Är du säker på att du vill ta bort alla ordlistor?"
+msgstr "Vill du verkligen ta bort alla ordböcker?"
 
 #: gui/pinyindictmanager/pinyindictmanager.cpp:378
 msgid "Are you sure to delete %1?"
@@ -1503,7 +1500,7 @@ msgstr "Extra Pinyin-funktioner"
 
 #: modules/cloudpinyin/cloudpinyin.conf.in.in:2
 msgid "Cloud Pinyin"
-msgstr "Moln-pinyin"
+msgstr "Moln-Pinyin"
 
 #: org.fcitx.Fcitx5.Addon.ChineseAddons.metainfo.xml.in:7
 msgid "Chinese Addons"
