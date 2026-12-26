@@ -648,32 +648,38 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
                     parsedPyCursor > selectedSentence.length()
                         ? parsedPyCursor - selectedSentence.length()
                         : std::string::npos);
-                auto results = spell()->call<ISpell::hintWithProvider>(
-                    "en", SpellProvider::Custom, pyBeforeCursor, engNess);
+                auto results = spell()->call<ISpell::hintWithOptions>(
+                    "en", SpellProvider::Custom, pyBeforeCursor, engNess,
+                    SpellHintOption::NoInflection);
 
                 // Our hint doesn't work well with mixed case, so, always put a
                 // word as is.
                 if (hasUpper && !pyBeforeCursor.empty()) {
-                    if (std::find(results.begin(), results.end(),
-                                  pyBeforeCursor) == results.end()) {
+                    if (std::ranges::none_of(
+                            results, [&pyBeforeCursor](const auto &result) {
+                                return result.second == pyBeforeCursor;
+                            })) {
                         if (!charutils::isupper(pyBeforeCursor[0])) {
-                            results.insert(results.begin(), pyBeforeCursor);
+                            results.emplace(results.begin(), pyBeforeCursor,
+                                            pyBeforeCursor);
                         } else {
-                            results.push_back(pyBeforeCursor);
+                            results.emplace_back(pyBeforeCursor,
+                                                 pyBeforeCursor);
                         }
                     }
                 }
 
                 int position = hasUpper ? 0 : 1;
                 for (const auto &result : results) {
-                    if (customCandidateMap.contains(result)) {
+                    const auto &word = result.second;
+                    if (customCandidateMap.contains(word)) {
                         continue;
                     }
                     customCandidateMap.emplace(
-                        result, std::make_unique<SpellCandidateWord>(
-                                    this, result, pyBeforeCursor.size(),
-                                    CandidateOrder{position++,
-                                                   customCandidateMap.size()}));
+                        word, std::make_unique<SpellCandidateWord>(
+                                  this, word, pyBeforeCursor.size(),
+                                  CandidateOrder{position++,
+                                                 customCandidateMap.size()}));
                 }
             }
         }
