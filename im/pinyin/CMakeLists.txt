@@ -5,6 +5,7 @@ set(PINYIN_SOURCES
     workerthread.cpp
     pinyincandidate.cpp
     pinyinenginefactory.cpp
+    spellhint.cpp
 )
 
 add_fcitx5_addon(pinyin ${PINYIN_SOURCES})
