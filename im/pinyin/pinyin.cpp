@@ -17,6 +17,7 @@
 #include "pinyinhelper_public.h"
 #include "punctuation_public.h"
 #include "spell_public.h"
+#include "spellhint.h"
 #include "workerthread.h"
 #include <algorithm>
 #include <cassert>
@@ -138,52 +139,6 @@ predictCandidateList(PinyinEngine *engine, const std::vector<T> &words) {
         candidateList->setGlobalCursorIndex(0);
     }
     return candidateList;
-}
-
-std::tuple<bool, int> englishNess(const std::string &input, bool sp) {
-    const auto pys = stringutils::split(input, " ");
-    constexpr int fullWeight = -2;
-    constexpr int shortWeight = 3;
-    constexpr int invalidWeight = 6;
-    constexpr int defaultWeight = shortWeight;
-    int weight = 0;
-    if (std::ranges::any_of(input, charutils::isupper)) {
-        return {true,
-                std::max<size_t>(1, ((invalidWeight * pys.size()) + 7) / 10)};
-    }
-
-    for (const auto &py : pys) {
-        if (sp) {
-            if (py.size() == 2) {
-                weight += fullWeight / 2;
-            } else {
-                weight += invalidWeight;
-            }
-        } else {
-            if (py == "ng") {
-                weight += fullWeight;
-            } else {
-                auto firstChr = py[0];
-                if (firstChr == '\'') {
-                    return {false, 0};
-                }
-                if (firstChr == 'i' || firstChr == 'u' || firstChr == 'v') {
-                    weight += invalidWeight;
-                } else if (py.size() <= 2) {
-                    weight += shortWeight;
-                } else if (py.find_first_of("aeiou") != std::string::npos) {
-                    weight += fullWeight;
-                } else {
-                    weight += defaultWeight;
-                }
-            }
-        }
-    }
-
-    if (weight < 0) {
-        return {false, 0};
-    }
-    return {false, (weight + 7) / 10};
 }
 
 bool isStroke(const std::string &input) {
@@ -639,37 +594,25 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
         if (*config_.spellEnabled && spell() &&
             parsedPyCursor >= selectedSentence.size() &&
             selectedLength <= context.cursor()) {
-            auto [hasUpper, engNess] =
-                englishNess(parsedPy, context.useShuangpin());
-            if (engNess) {
-                parsedPyCursor -= selectedSentence.length();
-                parsedPy = parsedPy.substr(
-                    selectedSentence.size(),
-                    parsedPyCursor > selectedSentence.length()
-                        ? parsedPyCursor - selectedSentence.length()
-                        : std::string::npos);
+            const auto parsedPyLength =
+                parsedPyCursor > selectedSentence.size()
+                    ? parsedPyCursor - selectedSentence.size()
+                    : std::string::npos;
+            const std::string_view unselectedParsedPy =
+                std::string_view(parsedPy).substr(selectedSentence.size(),
+                                                  parsedPyLength);
+            const auto plan =
+                context.useShuangpin()
+                    ? shuangpinSpellHintPlan(pyBeforeCursor, unselectedParsedPy,
+                                             pinyinCandidates[0])
+                    : pinyinSpellHintPlan(unselectedParsedPy);
+            if (plan.enabled()) {
                 auto results = spell()->call<ISpell::hintWithOptions>(
-                    "en", SpellProvider::Custom, pyBeforeCursor, engNess,
-                    SpellHintOption::NoInflection);
+                    "en", SpellProvider::Custom, pyBeforeCursor,
+                    plan.fetchLimit(), SpellHintOption::NoInflection);
+                filterSpellHintResults(results, pyBeforeCursor, plan);
 
-                // Our hint doesn't work well with mixed case, so, always put a
-                // word as is.
-                if (hasUpper && !pyBeforeCursor.empty()) {
-                    if (std::ranges::none_of(
-                            results, [&pyBeforeCursor](const auto &result) {
-                                return result.second == pyBeforeCursor;
-                            })) {
-                        if (!charutils::isupper(pyBeforeCursor[0])) {
-                            results.emplace(results.begin(), pyBeforeCursor,
-                                            pyBeforeCursor);
-                        } else {
-                            results.emplace_back(pyBeforeCursor,
-                                                 pyBeforeCursor);
-                        }
-                    }
-                }
-
-                int position = hasUpper ? 0 : 1;
+                int position = plan.hasUpper ? 0 : 1;
                 for (const auto &result : results) {
                     const auto &word = result.second;
                     if (customCandidateMap.contains(word)) {

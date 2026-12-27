@@ -587,6 +587,160 @@ void testVQuickPhraseTrigger(Instance *instance) {
     });
 }
 
+void testShuangpinSpell(Instance *instance) {
+    instance->eventDispatcher().schedule([instance]() {
+        auto *pinyin = instance->addonManager().addon("pinyin");
+        FCITX_ASSERT(pinyin);
+        auto *testfrontend = instance->addonManager().addon("testfrontend");
+        auto uuid =
+            testfrontend->call<ITestFrontend::createInputContext>("testapp");
+        auto *ic = instance->inputContextManager().findByUUID(uuid);
+        FCITX_ASSERT(ic);
+        instance->setCurrentInputMethod(ic, "shuangpin", true);
+
+        auto typeString = [&](std::string_view s) {
+            ic->reset();
+            for (char c : s) {
+                if (c == ';') {
+                    testfrontend->call<ITestFrontend::keyEvent>(
+                        uuid, Key(FcitxKey_semicolon), false);
+                } else if (c == '\'') {
+                    testfrontend->call<ITestFrontend::keyEvent>(
+                        uuid, Key(FcitxKey_apostrophe), false);
+                } else {
+                    testfrontend->call<ITestFrontend::keyEvent>(
+                        uuid, Key(std::string(1, c)), false);
+                }
+            }
+        };
+
+        auto findAsciiCandidate = [&]() -> std::string {
+            auto candList = ic->inputPanel().candidateList();
+            if (!candList) {
+                return "";
+            }
+            for (int i = 0; i < candList->toBulk()->totalSize(); i++) {
+                const auto text =
+                    candList->toBulk()->candidateFromAll(i).text().toString();
+                if (text.size() >= 2 &&
+                    std::ranges::all_of(
+                        text, [](unsigned char ch) { return ch < 0x80; })) {
+                    return text;
+                }
+            }
+            return "";
+        };
+
+        // 1. Valid 2-pair even-length and long English words in Ziranma.
+        for (const auto &[input, expected] : std::initializer_list<
+                 std::pair<std::string_view, std::string_view>>{
+                 {"code", "code"},
+                 {"time", "time"},
+                 {"mode", "mode"},
+                 {"docker", "docker"},
+                 {"config", "configuration"},
+                 {"developer", "developer"},
+                 {"the", "the"},
+                 {"in", "in"}}) {
+            typeString(input);
+            const int idx = findCandidateOrDie(ic, expected);
+            FCITX_ASSERT(idx >= 1) << "Expected " << expected
+                                   << " not to steal candidate 0 for " << input;
+        }
+        // Invalid 2-letter SP "in" should only keep exact match, not prefix
+        // "into".
+        typeString("in");
+        FCITX_ASSERT(findCandidate(ic, "into") < 0);
+
+        // 2. Normal Chinese Shuangpin words and odd-length prefixes should not
+        // pollute candidates with English words.
+        for (const std::string_view zhInput :
+             {"n", "ni", "nih", "nihk", "v", "vsg", "vsgo", "w", "wom", "womf",
+              "jnt", "uur", "uuruf", "xit", "ni'hk"}) {
+            typeString(zhInput);
+            const auto asciiCand = findAsciiCandidate();
+            FCITX_ASSERT(asciiCand.empty())
+                << "Unexpected English candidate \"" << asciiCand
+                << "\" for Chinese Shuangpin input: " << zhInput;
+        }
+
+        // 3. Partial selection should only evaluate unselected text.
+        typeString("nihkwomf");
+        findAndSelectCandidate(ic, "你好");
+        FCITX_ASSERT(findAsciiCandidate().empty());
+
+        typeString("nihkcode");
+        findAndSelectCandidate(ic, "你好");
+        FCITX_ASSERT(findCandidateOrDie(ic, "code") >= 1);
+
+        // 4. Uppercase English stays at candidate 0.
+        testfrontend->call<ITestFrontend::pushCommitExpectation>("Apple");
+        typeString("Apple");
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("space"), false);
+
+        // 5. MS Shuangpin ';' (-ing) must not trigger English hints.
+        RawConfig config;
+        config.setValueByPath("ShuangpinProfile", "MS");
+        pinyin->setConfig(config);
+        typeString("m;tm");
+        FCITX_ASSERT(findAsciiCandidate().empty());
+
+        // 6. Xiaohe raw fallback ("public" -> "pu bl ic") must still suggest
+        // "public" (including when cursor splits a pair like "publi|c"), while
+        // cursor splitting a trailing raw fallback ("nib|l") must not leak the
+        // post-cursor raw fallback into prefix planning.
+        config.setValueByPath("ShuangpinProfile", "Xiaohe");
+        pinyin->setConfig(config);
+        typeString("public");
+        FCITX_ASSERT(findCandidateOrDie(ic, "public") >= 1);
+
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Left"), false);
+        FCITX_ASSERT(findCandidateOrDie(ic, "public") >= 1);
+
+        typeString("nibl");
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Left"), false);
+        FCITX_ASSERT(findAsciiCandidate().empty());
+
+        // Cursor splitting a valid Shuangpin pair should still hint English
+        // like full Pinyin, without polluting normal Chinese phrases.
+        config.setValueByPath("ShuangpinProfile", "Ziranma");
+        pinyin->setConfig(config);
+        typeString("python");
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Left"), false);
+        FCITX_ASSERT(findCandidateOrDie(ic, "python") >= 1);
+
+        typeString("nihc");
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Left"), false);
+        FCITX_ASSERT(findAsciiCandidate().empty());
+
+        // 7. Invalid Shuangpin should still suggest English when PartialSp is
+        // enabled, without polluting Chinese Jianpin.
+        config.setValueByPath("Fuzzy/PartialSp", "True");
+        pinyin->setConfig(config);
+        for (const auto &[input, expected] : std::initializer_list<
+                 std::pair<std::string_view, std::string_view>>{
+                 {"in", "in"},
+                 {"git", "git"},
+                 {"file", "file"},
+                 {"test", "test"},
+                 {"window", "window"}}) {
+            typeString(input);
+            FCITX_ASSERT(findCandidateOrDie(ic, expected) >= 1);
+        }
+        for (const std::string_view jpInput : {"vsgr", "vsgrm", "wm"}) {
+            typeString(jpInput);
+            FCITX_ASSERT(findAsciiCandidate().empty())
+                << "Unexpected English candidate for PartialSp input: "
+                << jpInput;
+        }
+
+        // Restore default Ziranma profile and PartialSp setting.
+        config.setValueByPath("Fuzzy/PartialSp", "False");
+        pinyin->setConfig(config);
+        ic->reset();
+    });
+}
+
 void testPunctuationWithCursorAtBeginning(Instance *instance) {
     instance->eventDispatcher().schedule([instance]() {
         auto *testfrontend = instance->addonManager().addon("testfrontend");
@@ -700,6 +854,7 @@ int main() {
     testPin(&instance);
     testQuickPhraseTrigger(&instance);
     testVQuickPhraseTrigger(&instance);
+    testShuangpinSpell(&instance);
     testPunctuationWithCursorAtBeginning(&instance);
     testPunctuation(&instance);
     instance.exec();
