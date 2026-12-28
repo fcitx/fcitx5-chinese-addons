@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-chinese-addons\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-12-21 20:24+0000\n"
+"POT-Creation-Date: 2026-12-28 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:30+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
@@ -85,7 +85,7 @@ msgstr " Retur för "
 msgid "Select candidate to be removed from history:"
 msgstr "Välj kandidaten som ska tas bort från historiken:"
 
-#: im/table/ime.h:35 im/pinyin/pinyin.cpp:1165
+#: im/table/ime.h:35 im/pinyin/pinyin.cpp:1114
 msgid "No"
 msgstr "Nej"
 
@@ -485,17 +485,17 @@ msgstr "Förutsägelsestorlek"
 msgid "(Half)"
 msgstr "(Halv)"
 
-#: im/table/engine.cpp:91 im/table/engine.cpp:99 im/pinyin/pinyin.cpp:969
-#: im/pinyin/pinyin.cpp:979
+#: im/table/engine.cpp:91 im/table/engine.cpp:99 im/pinyin/pinyin.cpp:918
+#: im/pinyin/pinyin.cpp:928
 msgid "Prediction Enabled"
 msgstr "Förutsägelse aktiverad"
 
-#: im/table/engine.cpp:92 im/table/engine.cpp:100 im/pinyin/pinyin.cpp:970
-#: im/pinyin/pinyin.cpp:980
+#: im/table/engine.cpp:92 im/table/engine.cpp:100 im/pinyin/pinyin.cpp:919
+#: im/pinyin/pinyin.cpp:929
 msgid "Prediction Disabled"
 msgstr "Förutsägelse inaktiverad"
 
-#: im/table/engine.cpp:93 im/pinyin/pinyin.cpp:971
+#: im/table/engine.cpp:93 im/pinyin/pinyin.cpp:920
 msgid "Show prediction words"
 msgstr "Visa förutsagda ord"
 
@@ -823,7 +823,7 @@ msgstr "Fäst överst som egen fras"
 msgid "Delete from custom phrase"
 msgstr "Ta bort från egen fras"
 
-#: im/pinyin/pinyin.cpp:1154
+#: im/pinyin/pinyin.cpp:1103
 msgid ""
 "Do you want to enable cloudpinyin now for better prediction? You can always "
 "toggle it later in configuration."
@@ -831,7 +831,7 @@ msgstr ""
 "Vill du aktivera moln-pinyin nu för bättre förutsägelser? Du kan alltid "
 "ändra detta senare i konfigurationen."
 
-#: im/pinyin/pinyin.cpp:1159
+#: im/pinyin/pinyin.cpp:1108
 #, c++-format
 msgid ""
 "Do you want to enable cloudpinyin now for better prediction? You can always "
@@ -840,45 +840,45 @@ msgstr ""
 "Vill du aktivera moln-pinyin nu för bättre förutsägelser? Du kan alltid "
 "ändra detta senare i konfigurationen eller genom att trycka på {}."
 
-#: im/pinyin/pinyin.cpp:1164
+#: im/pinyin/pinyin.cpp:1113
 msgid "Yes"
 msgstr "Ja"
 
-#: im/pinyin/pinyin.cpp:1168 im/pinyin/pinyin.cpp:1452
+#: im/pinyin/pinyin.cpp:1117 im/pinyin/pinyin.cpp:1401
 #: im/pinyin/pinyin-addon.conf.in.in:2 im/pinyin/pinyin.conf.in:2
 msgid "Pinyin"
 msgstr "Pinyin"
 
-#: im/pinyin/pinyin.cpp:1168
+#: im/pinyin/pinyin.cpp:1117
 msgid "Enable Cloudpinyin"
 msgstr "Aktivera moln-pinyin"
 
-#: im/pinyin/pinyin.cpp:1453
+#: im/pinyin/pinyin.cpp:1402
 msgid "Cloud Pinyin Status"
 msgstr "Status för moln-pinyin"
 
-#: im/pinyin/pinyin.cpp:1454
+#: im/pinyin/pinyin.cpp:1403
 msgid "Cloud Pinyin is enabled."
 msgstr "Moln-pinyin är aktiverat."
 
-#: im/pinyin/pinyin.cpp:1455
+#: im/pinyin/pinyin.cpp:1404
 msgid "Cloud Pinyin is disabled."
 msgstr "Moln-pinyin är inaktiverat."
 
-#: im/pinyin/pinyin.cpp:1638
+#: im/pinyin/pinyin.cpp:1587
 msgid "[Stroke Filtering]"
-msgstr "[Slagfiltrering]"
+msgstr "[Streckfiltrering]"
 
-#: im/pinyin/pinyin.cpp:1671
+#: im/pinyin/pinyin.cpp:1620
 msgid "[Select the word to remove from history]"
 msgstr "[Välj ordet som ska tas bort från historiken]"
 
-#: im/pinyin/pinyin.cpp:1992
+#: im/pinyin/pinyin.cpp:1941
 #, c++-format
 msgid "Press {} for {} and Return for {}"
 msgstr "Tryck på {} för {} och Retur för {}"
 
-#: im/pinyin/pinyin.cpp:1995
+#: im/pinyin/pinyin.cpp:1944
 #, c++-format
 msgid "Press {} for {}"
 msgstr "Tryck på {} för {}"
@@ -1511,5 +1511,5 @@ msgid ""
 "Add support for Pinyin, Table and many other Chinese related functionality "
 "to Fcitx"
 msgstr ""
-"Lägg till stöd för Pinyin, tabeller och många andra kinesiskrelaterade "
+"Lägg till stöd för pinyin, tabeller och många andra kinesiskrelaterade "
 "funktioner i Fcitx"
