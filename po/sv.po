@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-chinese-addons\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-12-28 20:24+0000\n"
+"POT-Creation-Date: 2026-12-29 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:30+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
@@ -1115,7 +1115,7 @@ msgstr "Hämtningen startade."
 
 #: gui/pinyindictmanager/filedownloader.cpp:74
 msgid "%1% Downloaded."
-msgstr "%1 % hämtat."
+msgstr "%1% hämtat."
 
 #: gui/pinyindictmanager/filedownloader.cpp:81
 msgid "Download Finished"
