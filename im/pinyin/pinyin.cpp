@@ -604,13 +604,23 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
             const auto plan =
                 context.useShuangpin()
                     ? shuangpinSpellHintPlan(pyBeforeCursor, unselectedParsedPy,
-                                             pinyinCandidates[0])
-                    : pinyinSpellHintPlan(unselectedParsedPy);
+                                             pinyinCandidates[0],
+                                             *config_.fuzzyConfig->partialSp)
+                    : pinyinSpellHintPlan(pyBeforeCursor, unselectedParsedPy,
+                                          pinyinCandidates[0]);
             if (plan.enabled()) {
                 auto results = spell()->call<ISpell::hintWithOptions>(
-                    "en", SpellProvider::Custom, pyBeforeCursor,
-                    plan.fetchLimit(), SpellHintOption::NoInflection);
-                filterSpellHintResults(results, pyBeforeCursor, plan);
+                    "en", SpellProvider::Custom, pyBeforeCursor, plan.limit,
+                    plan.options);
+                std::vector<std::pair<std::string, std::string>> exactMatch;
+                if (needsExactSpellMatch(results, pyBeforeCursor, plan)) {
+                    exactMatch = spell()->call<ISpell::hintWithOptions>(
+                        "en", SpellProvider::Custom, pyBeforeCursor, 1,
+                        SpellHintOptions{SpellHintOption::NoInflection,
+                                         SpellHintOption::ExactOnly});
+                }
+                finalizeSpellHintResults(results, pyBeforeCursor, plan,
+                                         exactMatch);
 
                 int position = plan.hasUpper ? 0 : 1;
                 for (const auto &result : results) {
