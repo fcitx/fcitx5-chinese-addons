@@ -482,6 +482,8 @@ void PinyinEngine::updatePuncCandidate(
 
 void PinyinEngine::updateUI(InputContext *inputContext) {
     auto *state = inputContext->propertyFor(&factory_);
+    auto *oldTabbed = currentPinyinTabbed(inputContext);
+    const bool singleCharFilter = oldTabbed && oldTabbed->singleCharFilter();
     inputContext->inputPanel().reset();
     // Use const ref to avoid accidentally change anything.
     const auto &context = state->context_;
@@ -799,15 +801,22 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
         }
 
         candidateList->setSelectionKey(selectionKeys_);
-        if (!candidateList->empty()) {
-            candidateList->setGlobalCursorIndex(0);
-        }
         candidateList->setActionableImpl(
             std::make_unique<PinyinActionableCandidateList>(this,
                                                             inputContext));
-        candidateList->setTabbedImpl(
-            std::make_unique<PinyinTabbedCandidateList>(this, inputContext,
-                                                        candidateList.get()));
+        auto tabbed = std::make_unique<PinyinTabbedCandidateList>(
+            this, inputContext, candidateList.get(), singleCharFilter);
+        auto *tabbedPtr = tabbed.get();
+        candidateList->setTabbedImpl(std::move(tabbed));
+        if (tabbedPtr->hasFilter()) {
+            candidateList->setFilter(
+                [tabbedPtr](const CandidateWord &candidate) -> bool {
+                    return tabbedPtr->filter(candidate);
+                });
+        }
+        if (!candidateList->empty()) {
+            candidateList->setGlobalCursorIndex(0);
+        }
         inputPanel.setCandidateList(std::move(candidateList));
     } while (0);
     inputContext->updatePreedit();
@@ -1811,10 +1820,10 @@ bool PinyinEngine::handleStrokeFilter(
         return true;
     }
     if (event.key().check(FcitxKey_BackSpace)) {
-        // Do backspace is stroke is not empty.
+        // Do backspace if stroke is not empty.
         if (!pinyinTabbed->popStroke()) {
             // Exit stroke mode when stroke buffer is empty.
-            updateUI(inputContext);
+            pinyinTabbed->resetStrokeFilterMode();
         }
         return true;
     }
@@ -2203,7 +2212,7 @@ void PinyinEngine::keyEvent(const InputMethodEntry &entry, KeyEvent &event) {
         // key to handle when it is not empty.
         if (event.key().check(FcitxKey_BackSpace)) {
             if (*config_.useBackSpaceToUnselect &&
-                state->context_.selectedLength()) {
+                state->context_.canCancel()) {
                 state->context_.cancel();
             } else {
                 state->context_.backspace();

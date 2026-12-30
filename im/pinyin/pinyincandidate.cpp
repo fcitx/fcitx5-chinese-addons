@@ -10,7 +10,6 @@
 #include "pinyin.h"
 #include "pinyinhelper_public.h"
 #include <algorithm>
-#include <boost/container_hash/hash.hpp>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -26,96 +25,21 @@
 #include <fcitx/text.h>
 #include <fcitx/userinterface.h>
 #include <format>
-#include <functional>
 #include <libime/core/historybigram.h>
 #include <libime/core/lattice.h>
 #include <libime/pinyin/pinyincontext.h>
 #include <libime/pinyin/pinyindecoder.h>
-#include <libime/pinyin/pinyindictionary.h>
 #include <libime/pinyin/pinyinencoder.h>
-#include <libime/pinyin/shuangpinprofile.h>
-#include <map>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <tuple>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
 namespace fcitx {
 
 namespace {
-
-using PinyinCacheKey = std::tuple<std::string, std::string>;
-using PinyinCacheLookupKey = std::tuple<std::string_view, std::string_view>;
-
-struct PinyinCacheKeyHash {
-    using is_transparent = void;
-
-    size_t operator()(PinyinCacheLookupKey key) const noexcept {
-        const auto &[pinyin, candidatePinyin] = key;
-        size_t seed = 0;
-        boost::hash_combine(seed, pinyin);
-        boost::hash_combine(seed, candidatePinyin);
-        return seed;
-    }
-};
-
-using PinyinCache =
-    std::unordered_map<PinyinCacheKey, std::optional<libime::PinyinSyllable>,
-                       PinyinCacheKeyHash, std::equal_to<>>;
-
-// Helper function to produce the pinyin that matches the best to
-// the encoded candidate pinyin.
-std::optional<libime::PinyinSyllable>
-bestMatchPinyin(std::string_view pinyin, std::string_view candidatePinyin,
-                const libime::PinyinContext &context, PinyinCache &cache) {
-    if (candidatePinyin.size() < 2) {
-        return std::nullopt;
-    }
-
-    // Cache hit rate should be very high since there could be only few pinyin
-    // matches, so we can use the cache to avoid repeated computation.
-    if (auto it = cache.find(PinyinCacheLookupKey{pinyin, candidatePinyin});
-        it != cache.end()) {
-        return it->second;
-    }
-
-    libime::MatchedPinyinSyllablesWithFuzzyFlags syls;
-    syls = context.useShuangpin()
-               ? libime::PinyinEncoder::shuangpinToSyllablesWithFuzzyFlags(
-                     pinyin, *context.ime()->shuangpinProfile(),
-                     context.ime()->fuzzyFlags())
-               : libime::PinyinEncoder::stringToSyllablesWithFuzzyFlags(
-                     pinyin, context.ime()->correctionProfile().get(),
-                     context.ime()->fuzzyFlags());
-    std::optional<libime::PinyinSyllable> syl;
-
-    if (!syls.empty() && !syls.front().second.empty()) {
-        auto candidateInitial =
-            static_cast<libime::PinyinInitial>(candidatePinyin[0]);
-        auto candidateFinal =
-            static_cast<libime::PinyinFinal>(candidatePinyin[1]);
-
-        for (const auto &initial : syls) {
-            for (const auto &[final, fuzzy] : initial.second) {
-                if (candidateInitial == initial.first) {
-                    if (candidateFinal == final ||
-                        (final == libime::PinyinFinal::Invalid && !syl)) {
-                        syl.emplace(initial.first, final);
-                    }
-                }
-            }
-        }
-    }
-
-    cache.try_emplace(
-        PinyinCacheKey{std::string(pinyin), std::string(candidatePinyin)}, syl);
-
-    return syl;
-}
 
 bool isSinglePinyin(const libime::PinyinContext &context, size_t idx) {
     if (idx >= context.candidatesToCursor().size()) {
@@ -482,13 +406,42 @@ void PinyinActionableCandidateList::triggerAction(
 
 PinyinTabbedCandidateList::PinyinTabbedCandidateList(
     PinyinEngine *engine, InputContext *inputContext,
-    CommonCandidateList *candidateList)
+    CommonCandidateList *candidateList, bool singleCharFilter)
     : engine_(engine), inputContext_(inputContext),
-      candidateList_(candidateList) {}
+      candidateList_(candidateList), checkedSingleAction_(singleCharFilter) {}
+
+std::span<const CandidateAction> PinyinTabbedCandidateList::strokeActions() {
+    static const std::vector<CandidateAction> actions = []() {
+        std::vector<CandidateAction> result;
+        result.emplace_back();
+        result.back().setId(STROKE_SUB_ACTION_H);
+        result.back().setText("一");
+        result.emplace_back();
+        result.back().setId(STROKE_SUB_ACTION_S);
+        result.back().setText("丨");
+        result.emplace_back();
+        result.back().setId(STROKE_SUB_ACTION_P);
+        result.back().setText("ノ");
+        result.emplace_back();
+        result.back().setId(STROKE_SUB_ACTION_N);
+        result.back().setText("㇏");
+        result.emplace_back();
+        result.back().setId(STROKE_SUB_ACTION_Z);
+        result.back().setText("𠃍");
+        result.emplace_back();
+        result.back().setId(SEPARATOR_ACTION);
+        result.back().setSeparator(true);
+        result.emplace_back();
+        result.back().setId(STROKE_SUB_ACTION_RETURN);
+        result.back().setText("返回");
+        return result;
+    }();
+    return actions;
+}
 
 std::span<const CandidateAction> PinyinTabbedCandidateList::tabActions() {
     if (inStrokeFilterMode()) {
-        return strokeActions_;
+        return strokeActions();
     }
     if (!actions_) {
         buildTabActions();
@@ -501,91 +454,33 @@ void PinyinTabbedCandidateList::buildTabActions() {
         return;
     }
     std::vector<CandidateAction> actions;
-    actionIdToCandidates_.clear();
-
-    auto *state = inputContext_->propertyFor(&engine_->factory());
-    auto &context = state->context_;
-    auto selectedLen = context.selectedLength();
-    std::string_view fullInput = context.userInput();
-
-    std::map<std::tuple<std::string, std::optional<libime::PinyinSyllable>>,
-             int, std::less<>>
-        syllableToId;
+    candidatePinyins_.clear();
 
     if (!candidateList_) {
         actions_ = std::move(actions);
         return;
     }
 
-    PinyinCache cache;
+    auto *state = inputContext_->propertyFor(&engine_->factory());
+    const auto &context = state->context_;
+    candidatePinyins_ = context.candidatePinyins();
 
-    for (size_t i = 0; i < candidateList_->originSize(); i++) {
-        const auto *candidate = &candidateList_->originCandidate(i);
-        const auto *pinyinCandidate =
-            dynamic_cast<const PinyinCandidateWord *>(candidate);
-        if (!pinyinCandidate || !pinyinCandidate->isPinyinCandidate()) {
-            continue;
-        }
-        if (static_cast<size_t>(pinyinCandidate->candidateIndex()) >=
-            context.candidatesToCursor().size()) {
-            continue;
-        }
-        const auto &result =
-            context.candidatesToCursor()[pinyinCandidate->candidateIndex()];
-        const auto &sentence = result.sentence();
-        if (sentence.empty()) {
-            continue;
-        }
-        const auto &path = sentence[0]->path();
-        if (path.size() < 2) {
-            continue;
-        }
-        std::string_view syllable;
-        for (size_t i = 1; i < path.size(); i++) {
-            auto start = selectedLen + path[i - 1]->index();
-            auto n = path[i]->index() - path[i - 1]->index();
-            auto segment = fullInput.substr(start, n);
-            if (!segment.starts_with('\'')) {
-                syllable = segment;
-                break;
-            }
-        }
-        if (syllable.empty()) {
-            continue;
-        }
-        auto actualPinyin = bestMatchPinyin(
-            syllable,
-            std::string_view(
-                sentence[0]->as<libime::PinyinLatticeNode>().encodedPinyin())
-                .substr(0, 2),
-            context, cache);
-
-        auto it = syllableToId.find(std::tuple{syllable, actualPinyin});
-        if (it == syllableToId.end()) {
-            it = syllableToId
-                     .emplace(std::make_tuple(syllable, actualPinyin),
-                              actions.size())
-                     .first;
-            CandidateAction action;
-            action.setId(actions.size());
-            action.setText(
-                actualPinyin
-                    ? libime::PinyinEncoder::initialFinalToPinyinString(
-                          actualPinyin->initial(), actualPinyin->final())
-                    : std::string(syllable));
-            action.setCheckable(true);
-            action.setChecked(checkedPinyinActionId_ == action.id());
-            actions.push_back(std::move(action));
-            actionIdToCandidates_.emplace_back();
-        }
-        actionIdToCandidates_[it->second].insert(
-            pinyinCandidate->candidateIndex());
+    for (size_t i = 0; i < candidatePinyins_.size(); ++i) {
+        const auto &[_, syllable] = candidatePinyins_[i];
+        CandidateAction action;
+        action.setId(static_cast<int>(i));
+        action.setText(libime::PinyinEncoder::initialFinalToPinyinString(
+            syllable.initial(), syllable.final()));
+        actions.push_back(std::move(action));
     }
 
     CandidateAction separator;
     separator.setId(SEPARATOR_ACTION);
     separator.setSeparator(true);
-    actions.push_back(separator);
+
+    if (!actions.empty()) {
+        actions.push_back(separator);
+    }
 
     CandidateAction action;
     action.setId(SINGLE_ACTION);
@@ -602,29 +497,6 @@ void PinyinTabbedCandidateList::buildTabActions() {
     actions.push_back(std::move(stroke));
 
     actions_ = std::move(actions);
-
-    strokeActions_.clear();
-    strokeActions_.emplace_back();
-    strokeActions_.back().setId(STROKE_SUB_ACTION_H);
-    strokeActions_.back().setText("一");
-    strokeActions_.emplace_back();
-    strokeActions_.back().setId(STROKE_SUB_ACTION_S);
-    strokeActions_.back().setText("丨");
-    strokeActions_.emplace_back();
-    strokeActions_.back().setId(STROKE_SUB_ACTION_P);
-    strokeActions_.back().setText("ノ");
-    strokeActions_.emplace_back();
-    strokeActions_.back().setId(STROKE_SUB_ACTION_N);
-    strokeActions_.back().setText("㇏");
-    strokeActions_.emplace_back();
-    strokeActions_.back().setId(STROKE_SUB_ACTION_Z);
-    strokeActions_.back().setText("𠃍");
-    strokeActions_.emplace_back();
-    strokeActions_.back().setId(SEPARATOR_ACTION);
-    strokeActions_.back().setSeparator(true);
-    strokeActions_.emplace_back();
-    strokeActions_.back().setId(STROKE_SUB_ACTION_RETURN);
-    strokeActions_.back().setText("返回");
 }
 
 void PinyinTabbedCandidateList::triggerTabAction(int id) {
@@ -673,88 +545,52 @@ bool PinyinTabbedCandidateList::popStroke() {
     return false;
 }
 
-std::optional<int> PinyinTabbedCandidateList::idToActionIndex(int id) const {
-    assert(actions_.has_value() && actions_->size() >= 2);
-    if (id < 0) {
-        if (id == SINGLE_ACTION) {
-            return actionIdToCandidates_.size() + 1;
-        }
-    } else if (id >= 0 && id < static_cast<int>(actionIdToCandidates_.size())) {
-        return id;
-    }
-    return std::nullopt;
-}
-
 void PinyinTabbedCandidateList::triggerMainAction(int id) {
     if (!actions_) {
         return;
     }
-    std::optional<int> checkableActionIndex;
-    // negative id is special action.
     if (id == STROKE_ACTION) {
         setStrokeFilterMode();
-    } else if (checkableActionIndex = idToActionIndex(id);
-               !checkableActionIndex) {
+        engine_->updateFilter(inputContext_);
         return;
     }
-
-    // If triggered action is checkable, update the action checked state
-    // correspondingly.
-    if (checkableActionIndex) {
-        if (id == SINGLE_ACTION) {
-            checkedSingleAction_ = !checkedSingleAction_;
-            (*actions_)[*checkableActionIndex].setChecked(checkedSingleAction_);
-        } else {
-            if (checkedPinyinActionId_) {
-                if (auto oldIndex = idToActionIndex(*checkedPinyinActionId_)) {
-                    (*actions_)[*oldIndex].setChecked(false);
-                }
-            }
-
-            if (checkedPinyinActionId_ == id) {
-                // If the same action is triggered, uncheck it.
-                checkedPinyinActionId_.reset();
-            } else {
-                checkedPinyinActionId_ = id;
-                (*actions_)[*checkableActionIndex].setChecked(true);
-            }
+    if (id == SINGLE_ACTION) {
+        checkedSingleAction_ = !checkedSingleAction_;
+        if (auto it = std::ranges::find_if(*actions_,
+                                           [](const auto &action) {
+                                               return action.id() ==
+                                                      SINGLE_ACTION;
+                                           });
+            it != actions_->end()) {
+            it->setChecked(checkedSingleAction_);
+        }
+        engine_->updateFilter(inputContext_);
+        return;
+    }
+    if (id >= 0 && static_cast<size_t>(id) < candidatePinyins_.size()) {
+        auto *state = inputContext_->propertyFor(&engine_->factory());
+        const auto [inputLength, syllable] = candidatePinyins_[id];
+        if (state->context_.pinPinyin(inputLength, syllable)) {
+            engine_->updateUI(inputContext_);
         }
     }
-    engine_->updateFilter(inputContext_);
 }
 
-bool PinyinTabbedCandidateList::filterByCheckedAction(
+bool PinyinTabbedCandidateList::filterBySingleChar(
     const CandidateWord &candidate) const {
-    if (!checked()) {
+    if (!checkedSingleAction_) {
         return true;
     }
 
     const auto *pinyinCandidate =
         dynamic_cast<const PinyinCandidateIndexInterface *>(&candidate);
-    if (!pinyinCandidate) {
+    if (!pinyinCandidate || pinyinCandidate->candidateIndex() < 0) {
         return false;
     }
 
-    if (checkedSingleAction_) {
-        auto *state = inputContext_->propertyFor(&engine_->factory());
-        auto &context = state->context_;
-        if (!isSinglePinyin(context, pinyinCandidate->candidateIndex())) {
-            return false;
-        }
-    }
-
-    if (checkedPinyinActionId_) {
-        const auto id = checkedPinyinActionId_.value();
-        if (id < 0 || id >= static_cast<int>(actionIdToCandidates_.size())) {
-            return false;
-        }
-        const auto &candidateSet = actionIdToCandidates_[id];
-        if (!candidateSet.contains(pinyinCandidate->candidateIndex())) {
-            return false;
-        }
-    }
-
-    return true;
+    auto *state = inputContext_->propertyFor(&engine_->factory());
+    auto &context = state->context_;
+    return isSinglePinyin(context, pinyinCandidate->candidateIndex());
 }
 
 bool PinyinTabbedCandidateList::filterByStroke(
@@ -790,7 +626,7 @@ bool PinyinTabbedCandidateList::filterByStroke(
 }
 
 bool PinyinTabbedCandidateList::filter(const CandidateWord &candidate) const {
-    return filterByCheckedAction(candidate) && filterByStroke(candidate);
+    return filterBySingleChar(candidate) && filterByStroke(candidate);
 }
 
 void PinyinTabbedCandidateList::setStrokeFilterMode() {
