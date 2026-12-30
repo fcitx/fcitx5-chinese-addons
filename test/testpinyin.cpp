@@ -324,30 +324,30 @@ void testPinyinTabFilter(Instance *instance) {
         testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("a"), false);
         testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("n"), false);
         findCandidateOrDie(ic, "西安");
-        auto *tabbed = ic->inputPanel().candidateList()->toTabbed();
-        FCITX_ASSERT(tabbed);
-        auto actionSpan = tabbed->tabActions();
-        std::vector<CandidateAction> actions{actionSpan.begin(),
-                                             actionSpan.end()};
-        std::vector<std::string> names;
-        names.reserve(actions.size());
-        for (const auto &action : actions) {
-            names.push_back(action.text());
-        }
 
-        auto indexOf = [&names](std::string_view name) {
-            auto it = std::ranges::find(names, name);
-            FCITX_ASSERT(it != names.end());
-            return std::distance(names.begin(), it);
+        auto getActions = [ic]() {
+            auto *tabbed = ic->inputPanel().candidateList()->toTabbed();
+            FCITX_ASSERT(tabbed);
+            auto actionSpan = tabbed->tabActions();
+            return std::vector<CandidateAction>{actionSpan.begin(),
+                                                actionSpan.end()};
         };
-
-        const auto xiAction = actions[indexOf("xi")];
-        const auto singleAction = actions[indexOf("单字")];
-        const auto strokeAction = actions[indexOf("笔画")];
-
-        auto checkedActionsAre = [tabbed](std::initializer_list<int> ids) {
+        auto findAction = [&getActions](std::string_view name) {
+            auto actions = getActions();
+            auto it = std::ranges::find_if(actions, [name](const auto &action) {
+                return action.text() == name;
+            });
+            FCITX_ASSERT(it != actions.end()) << "Missing tab action: " << name;
+            return *it;
+        };
+        auto triggerByName = [ic, &findAction](std::string_view name) {
+            auto action = findAction(name);
+            ic->inputPanel().candidateList()->toTabbed()->triggerTabAction(
+                action.id());
+        };
+        auto checkedActionsAre = [&getActions](std::initializer_list<int> ids) {
             std::unordered_set<int> checkedIds;
-            for (const auto &action : tabbed->tabActions()) {
+            for (const auto &action : getActions()) {
                 if (action.isChecked()) {
                     checkedIds.insert(action.id());
                 }
@@ -355,59 +355,201 @@ void testPinyinTabFilter(Instance *instance) {
             return checkedIds == std::unordered_set<int>{ids};
         };
 
+        auto actions = getActions();
         FCITX_ASSERT(actions[0].text() == "xian");
-        tabbed->triggerTabAction(actions[0].id());
-        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
-        FCITX_ASSERT(checkedActionsAre({actions[0].id()}));
+        FCITX_ASSERT(!actions[0].isCheckable());
+        FCITX_ASSERT(!actions[0].isChecked());
+        const auto xiAction = findAction("xi");
+        FCITX_ASSERT(!xiAction.isCheckable());
+        const auto singleAction = findAction("单字");
+        FCITX_ASSERT(singleAction.isCheckable());
+        FCITX_ASSERT(!singleAction.isChecked());
 
-        // Trigger same action again should uncheck it.
-        tabbed->triggerTabAction(actions[0].id());
-        FCITX_ASSERT(findCandidate(ic, "西安") >= 0);
+        // Pin "xian": removes "西安" and leaves no remaining pinyin actions.
+        triggerByName("xian");
+        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
+        FCITX_ASSERT(findCandidate(ic, "先") >= 0);
+        actions = getActions();
+        FCITX_ASSERT(actions.size() == 3);
+        FCITX_ASSERT(actions[0].text() == "单字");
+        FCITX_ASSERT(actions[1].isSeparator());
+        FCITX_ASSERT(actions[2].text() == "笔画");
         FCITX_ASSERT(checkedActionsAre({}));
 
-        FCITX_ASSERT(xiAction.text() == "xi");
-        tabbed->triggerTabAction(xiAction.id());
+        // BackSpace unpins "xian".
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
         FCITX_ASSERT(findCandidate(ic, "西安") >= 0);
-        FCITX_ASSERT(checkedActionsAre({xiAction.id()}));
+        FCITX_ASSERT(findAction("xian").text() == "xian");
+        FCITX_ASSERT(findAction("xi").text() == "xi");
 
-        // Pinyin and single char can be checked at the same time.
-        FCITX_ASSERT(singleAction.text() == "单字");
-        tabbed->triggerTabAction(singleAction.id());
-        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
-        FCITX_ASSERT(checkedActionsAre({xiAction.id(), singleAction.id()}));
-
-        // Trigger single char action again should only uncheck itself.
-        tabbed->triggerTabAction(singleAction.id());
+        // Pin "xi": preedit updates and next tab actions advance to "an".
+        triggerByName("xi");
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == "xi an");
         FCITX_ASSERT(findCandidate(ic, "西安") >= 0);
-        FCITX_ASSERT(checkedActionsAre({xiAction.id()}));
+        FCITX_ASSERT(findAction("an").text() == "an");
+        FCITX_ASSERT(checkedActionsAre({}));
 
-        tabbed->triggerTabAction(singleAction.id());
+        // Single char filter works with pinned pinyin.
+        triggerByName("单字");
         FCITX_ASSERT(findCandidate(ic, "西安") < 0);
-        FCITX_ASSERT(checkedActionsAre({xiAction.id(), singleAction.id()}));
-
-        // Trigger pinyin action again should only uncheck itself.
-        tabbed->triggerTabAction(xiAction.id());
-        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
+        FCITX_ASSERT(findCandidate(ic, "西") >= 0);
         FCITX_ASSERT(checkedActionsAre({singleAction.id()}));
 
+        // Trigger single char action again unchecks it.
+        triggerByName("单字");
+        FCITX_ASSERT(findCandidate(ic, "西安") >= 0);
+        FCITX_ASSERT(checkedActionsAre({}));
+
+        // Re-check single char, then pin "an": single char stays checked.
+        triggerByName("单字");
+        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
+        triggerByName("an");
+        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
+        FCITX_ASSERT(findCandidate(ic, "西") >= 0);
+        FCITX_ASSERT(ic->inputPanel().candidateList()->cursorIndex() == 0);
+        FCITX_ASSERT(checkedActionsAre({singleAction.id()}));
+        actions = getActions();
+        FCITX_ASSERT(actions.size() == 3);
+        FCITX_ASSERT(actions[0].text() == "单字");
+        FCITX_ASSERT(actions[1].isSeparator());
+        FCITX_ASSERT(actions[2].text() == "笔画");
+
         // Stroke action should not uncheck single char action.
-        tabbed->triggerTabAction(strokeAction.id());
+        triggerByName("笔画");
         FCITX_ASSERT(findCandidate(ic, "西安") < 0);
         FCITX_ASSERT(checkedActionsAre({}));
 
-        actionSpan = tabbed->tabActions();
-        actions = {actionSpan.begin(), actionSpan.end()};
+        actions = getActions();
         FCITX_ASSERT(actions.size() >= 2);
         FCITX_ASSERT(actions[actions.size() - 2].isSeparator());
         FCITX_ASSERT(actions.back().text() == "返回");
-        tabbed->triggerTabAction(actions.back().id());
+        ic->inputPanel().candidateList()->toTabbed()->triggerTabAction(
+            actions.back().id());
         FCITX_ASSERT(findCandidate(ic, "西安") < 0);
         FCITX_ASSERT(checkedActionsAre({singleAction.id()}));
 
-        // Trigger single char action again should uncheck it.
-        tabbed->triggerTabAction(singleAction.id());
+        // BackSpace with empty stroke buffer exits stroke mode without
+        // unchecking single char or unpinning pinyin.
+        triggerByName("笔画");
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
+        FCITX_ASSERT(checkedActionsAre({singleAction.id()}));
+
+        // BackSpace unpins "an" while keeping single char checked.
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(findAction("an").text() == "an");
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == "xi an");
+        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
+        FCITX_ASSERT(checkedActionsAre({singleAction.id()}));
+
+        // Trigger single char action again unchecks it.
+        triggerByName("单字");
         FCITX_ASSERT(findCandidate(ic, "西安") >= 0);
         FCITX_ASSERT(checkedActionsAre({}));
+
+        // BackSpace unpins "xi", then deletes 'n'.
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(findAction("xian").text() == "xian");
+        FCITX_ASSERT(findAction("xi").text() == "xi");
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == "xian");
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == "xia");
+
+        // Single char filter resets after clearing input.
+        triggerByName("单字");
+        FCITX_ASSERT(checkedActionsAre({singleAction.id()}));
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("x"), false);
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("i"), false);
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("a"), false);
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("n"), false);
+        FCITX_ASSERT(findCandidate(ic, "西安") >= 0);
+        FCITX_ASSERT(checkedActionsAre({}));
+    });
+}
+
+void testPinyinTabContinuousPin(Instance *instance) {
+    instance->eventDispatcher().schedule([instance]() {
+        auto *pinyin = instance->addonManager().addon("pinyin");
+        FCITX_ASSERT(pinyin);
+        auto *testfrontend = instance->addonManager().addon("testfrontend");
+        auto uuid =
+            testfrontend->call<ITestFrontend::createInputContext>("testapp");
+        auto *ic = instance->inputContextManager().findByUUID(uuid);
+        FCITX_ASSERT(ic);
+        instance->setCurrentInputMethod(ic, "pinyin", true);
+
+        auto typeString = [testfrontend, &uuid](std::string_view str) {
+            for (char c : str) {
+                testfrontend->call<ITestFrontend::keyEvent>(
+                    uuid, Key(std::string(1, c)), false);
+            }
+        };
+        auto getActions = [ic]() {
+            auto *tabbed = ic->inputPanel().candidateList()->toTabbed();
+            FCITX_ASSERT(tabbed);
+            auto actionSpan = tabbed->tabActions();
+            return std::vector<CandidateAction>{actionSpan.begin(),
+                                                actionSpan.end()};
+        };
+        auto triggerByName = [ic, &getActions](std::string_view name) {
+            auto actions = getActions();
+            auto it = std::ranges::find_if(actions, [name](const auto &action) {
+                return action.text() == name;
+            });
+            FCITX_ASSERT(it != actions.end()) << "Missing tab action: " << name;
+            ic->inputPanel().candidateList()->toTabbed()->triggerTabAction(
+                it->id());
+        };
+
+        typeString("wofangan");
+        findCandidateOrDie(ic, "我方案");
+
+        // Continuously pin "wo" -> "fan" -> "gan".
+        triggerByName("wo");
+        triggerByName("fan");
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == "wo fan gan");
+        FCITX_ASSERT(findCandidate(ic, "我反感") >= 0);
+        FCITX_ASSERT(findCandidate(ic, "我方案") < 0);
+        triggerByName("gan");
+        auto actions = getActions();
+        FCITX_ASSERT(actions.size() == 3);
+        FCITX_ASSERT(actions[0].text() == "单字");
+
+        // Selecting "我" keeps subsequent pins active.
+        findAndSelectCandidate(ic, "我");
+        FCITX_ASSERT(findCandidate(ic, "反感") >= 0);
+        FCITX_ASSERT(findCandidate(ic, "方案") < 0);
+
+        // LIFO BackSpace: unselect "我" -> unpin "gan" -> unpin "fan".
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(findCandidate(ic, "我反感") >= 0);
+        FCITX_ASSERT(findCandidate(ic, "我方案") < 0);
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(findCandidate(ic, "我方案") >= 0);
+
+        // When BackSpaceToUnselect is disabled, BackSpace erases directly.
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        RawConfig config;
+        config.setValueByPath("BackSpaceToUnselect", "False");
+        pinyin->setConfig(config);
+        typeString("xian");
+        triggerByName("xi");
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == "xi an");
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == "xi a");
+        config.setValueByPath("BackSpaceToUnselect", "True");
+        pinyin->setConfig(config);
     });
 }
 
@@ -434,6 +576,15 @@ void testPinyinTabFilterWithSeparator(Instance *instance) {
         FCITX_ASSERT(std::ranges::none_of(actionSpan, [](const auto &a) {
             return a.text().starts_with('\'');
         }));
+        auto anIt = std::ranges::find_if(
+            actionSpan, [](const auto &a) { return a.text() == "an"; });
+        FCITX_ASSERT(anIt != actionSpan.end());
+        tabbed->triggerTabAction(anIt->id());
+        FCITX_ASSERT(findCandidate(ic, "安") >= 0);
+        auto actionsAfter =
+            ic->inputPanel().candidateList()->toTabbed()->tabActions();
+        FCITX_ASSERT(actionsAfter.size() == 3);
+        FCITX_ASSERT(actionsAfter[0].text() == "单字");
     });
 }
 
@@ -963,6 +1114,7 @@ int main() {
     testForget(&instance);
     testActionInStrokeFilter(&instance);
     testPinyinTabFilter(&instance);
+    testPinyinTabContinuousPin(&instance);
     testPinyinTabFilterWithSeparator(&instance);
     testPin(&instance);
     testQuickPhraseTrigger(&instance);

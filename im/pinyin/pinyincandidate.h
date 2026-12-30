@@ -20,12 +20,12 @@
 #include <fcitx/inputcontext.h>
 #include <fcitx/text.h>
 #include <libime/core/lattice.h>
+#include <libime/pinyin/pinyinencoder.h>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -293,13 +293,17 @@ private:
 class PinyinTabbedCandidateList : public TabbedCandidateList {
 public:
     PinyinTabbedCandidateList(PinyinEngine *engine, InputContext *inputContext,
-                              CommonCandidateList *candidateList);
+                              CommonCandidateList *candidateList,
+                              bool singleCharFilter = false);
 
     std::span<const CandidateAction> tabActions() override;
 
     void triggerTabAction(int id) override;
     bool inStrokeFilterMode() const { return strokeFilterMode_; }
-    bool hasFilter() const { return checked() || !strokeBuffer_.empty(); }
+    bool singleCharFilter() const { return checkedSingleAction_; }
+    bool hasFilter() const {
+        return checkedSingleAction_ || !strokeBuffer_.empty();
+    }
     const std::string &strokeBuffer() const {
         return strokeBuffer_.userInput();
     }
@@ -309,19 +313,15 @@ public:
     // Return whether pop is successful.
     bool popStroke();
 
-    bool checked() const {
-        return checkedPinyinActionId_.has_value() || checkedSingleAction_;
-    }
-
     bool filter(const CandidateWord &candidate) const;
 
 private:
+    static std::span<const CandidateAction> strokeActions();
+
     void triggerStrokeAction(int id);
     void triggerMainAction(int id);
-    bool filterByCheckedAction(const CandidateWord &candidate) const;
+    bool filterBySingleChar(const CandidateWord &candidate) const;
     bool filterByStroke(const CandidateWord &candidate) const;
-
-    std::optional<int> idToActionIndex(int id) const;
 
     void buildTabActions();
 
@@ -341,14 +341,12 @@ private:
     InputContext *inputContext_;
     CommonCandidateList *candidateList_;
 
-    // Lazily initialized actions, since it requires scan all actions.
+    // Lazily initialized actions.
     std::optional<std::vector<CandidateAction>> actions_;
-    std::vector<CandidateAction> strokeActions_;
-    std::optional<int> checkedPinyinActionId_ = std::nullopt;
+    std::vector<std::pair<size_t, libime::PinyinSyllable>> candidatePinyins_;
     bool checkedSingleAction_ = false;
     bool strokeFilterMode_ = false;
     InputBuffer strokeBuffer_;
-    std::vector<std::unordered_set<int>> actionIdToCandidates_;
 };
 
 } // namespace fcitx
