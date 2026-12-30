@@ -283,6 +283,26 @@ matchCloudPinyin(const libime::PinyinContext &context,
         .fullPinyin = stringutils::join(pinyinsIter, pinyinsEnd, "\'")};
 }
 
+void appendWithHighlight(Text &text, std::string_view str, size_t start,
+                         size_t end, TextFormatFlags baseFlags,
+                         TextFormatFlags highlightFlags) {
+    start = std::min(start, str.size());
+    end = std::min(end, str.size());
+    if (start >= end) {
+        if (!str.empty()) {
+            text.append(std::string(str), baseFlags);
+        }
+        return;
+    }
+    if (start > 0) {
+        text.append(std::string(str.substr(0, start)), baseFlags);
+    }
+    text.append(std::string(str.substr(start, end - start)), highlightFlags);
+    if (end < str.size()) {
+        text.append(std::string(str.substr(end)), baseFlags);
+    }
+}
+
 } // namespace
 
 PinyinState::PinyinState(PinyinEngine *engine) : context_(engine->ime()) {
@@ -378,24 +398,34 @@ std::pair<Text, Text> PinyinEngine::preedit(InputContext *inputContext) const {
             : PreeditMode::No;
     // Use const ref to avoid accidentally change anything.
     const auto &context = state->context_;
-    auto preeditWithCursor = context.preeditWithCursor();
+    const auto preeditInfo = context.preeditInfo();
+    const auto &preeditText = preeditInfo.text();
+    const size_t preeditCursor = preeditInfo.cursor();
+    const auto [pinStart, pinEnd] = preeditInfo.pinnedRange();
     // client preedit can be empty/pinyin/preview depends on config
     Text clientPreedit;
     Text preedit;
     switch (mode) {
     case PreeditMode::ComposingPinyin:
         if (*config_.preeditCursorPositionAtBeginning) {
-            clientPreedit.append(
-                preeditWithCursor.first.substr(0, preeditWithCursor.second),
-                {TextFormatFlag::HighLight, TextFormatFlag::Underline});
-            clientPreedit.append(
-                preeditWithCursor.first.substr(preeditWithCursor.second),
-                TextFormatFlag::Underline);
+            appendWithHighlight(
+                clientPreedit,
+                std::string_view(preeditText).substr(0, preeditCursor),
+                pinStart, pinEnd,
+                {TextFormatFlag::HighLight, TextFormatFlag::Underline},
+                {TextFormatFlag::HighLight, TextFormatFlag::Underline,
+                 TextFormatFlag::Bold});
+            if (preeditCursor < preeditText.size()) {
+                clientPreedit.append(preeditText.substr(preeditCursor),
+                                     TextFormatFlag::Underline);
+            }
             clientPreedit.setCursor(0);
         } else {
-            clientPreedit.append(preeditWithCursor.first,
-                                 TextFormatFlag::Underline);
-            clientPreedit.setCursor(preeditWithCursor.second);
+            appendWithHighlight(
+                clientPreedit, preeditText, pinStart, pinEnd,
+                TextFormatFlag::Underline,
+                {TextFormatFlag::HighLight, TextFormatFlag::Underline});
+            clientPreedit.setCursor(preeditCursor);
         }
         break;
     case PreeditMode::CommitPreview:
@@ -407,8 +437,9 @@ std::pair<Text, Text> PinyinEngine::preedit(InputContext *inputContext) const {
         }
         [[fallthrough]];
     case PreeditMode::No:
-        preedit.append(preeditWithCursor.first);
-        preedit.setCursor(preeditWithCursor.second);
+        appendWithHighlight(preedit, preeditText, pinStart, pinEnd,
+                            TextFormatFlag::NoFlag, TextFormatFlag::HighLight);
+        preedit.setCursor(preeditCursor);
         break;
     }
     return {std::move(clientPreedit), std::move(preedit)};

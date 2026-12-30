@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <fcitx-config/rawconfig.h>
+#include <fcitx-utils/capabilityflags.h>
 #include <fcitx-utils/event.h>
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/eventloopinterface.h>
@@ -18,6 +19,7 @@
 #include <fcitx-utils/macros.h>
 #include <fcitx-utils/standardpaths.h>
 #include <fcitx-utils/testing.h>
+#include <fcitx-utils/textformatflags.h>
 #include <fcitx/addoninstance.h>
 #include <fcitx/addonmanager.h>
 #include <fcitx/candidateaction.h>
@@ -628,6 +630,192 @@ void testPinyinTabFilterWithSeparator(Instance *instance) {
     });
 }
 
+void testPinyinPinnedPreeditHighlight(Instance *instance) {
+    instance->eventDispatcher().schedule([instance]() {
+        auto *pinyin = instance->addonManager().addon("pinyin");
+        FCITX_ASSERT(pinyin);
+        auto *testfrontend = instance->addonManager().addon("testfrontend");
+        auto uuid =
+            testfrontend->call<ITestFrontend::createInputContext>("testapp");
+        auto *ic = instance->inputContextManager().findByUUID(uuid);
+        FCITX_ASSERT(ic);
+        instance->setCurrentInputMethod(ic, "pinyin", true);
+
+        auto typeString = [testfrontend, &uuid](std::string_view str) {
+            for (char c : str) {
+                testfrontend->call<ITestFrontend::keyEvent>(
+                    uuid, Key(std::string(1, c)), false);
+            }
+        };
+        auto triggerByName = [ic](std::string_view name) {
+            auto *tabbed = ic->inputPanel().candidateList()->toTabbed();
+            FCITX_ASSERT(tabbed);
+            auto actionSpan = tabbed->tabActions();
+            auto it = std::ranges::find_if(
+                actionSpan, [name](const auto &a) { return a.text() == name; });
+            FCITX_ASSERT(it != actionSpan.end())
+                << "Missing tab action: " << name;
+            tabbed->triggerTabAction(it->id());
+        };
+        auto assertText = [](const Text &text,
+                             std::initializer_list<
+                                 std::pair<std::string_view, TextFormatFlags>>
+                                 expected,
+                             int expectedCursor) {
+            FCITX_ASSERT(text.size() == expected.size())
+                << "Text size mismatch: " << text;
+            FCITX_ASSERT(text.cursor() == expectedCursor)
+                << "Cursor mismatch: " << text.cursor()
+                << " != " << expectedCursor << " for " << text;
+            int i = 0;
+            for (const auto &[str, flags] : expected) {
+                FCITX_ASSERT(text.stringAt(i) == str)
+                    << "Piece " << i << ": " << text.stringAt(i)
+                    << " != " << str;
+                FCITX_ASSERT(text.formatAt(i) == flags)
+                    << "Format " << i << ": "
+                    << static_cast<int>(text.formatAt(i))
+                    << " != " << static_cast<int>(flags);
+                ++i;
+            }
+        };
+
+        // 1. Panel preedit (PreeditMode::No): unpinned, multi-pin, partial
+        // selection + pin, and unpin.
+        typeString("wofangan");
+        assertText(ic->inputPanel().preedit(),
+                   {{"wo fang an", TextFormatFlag::NoFlag}}, 10);
+
+        triggerByName("wo");
+        assertText(ic->inputPanel().preedit(),
+                   {{"wo", TextFormatFlag::HighLight},
+                    {" fang an", TextFormatFlag::NoFlag}},
+                   10);
+
+        triggerByName("fan");
+        assertText(ic->inputPanel().preedit(),
+                   {{"wo fan", TextFormatFlag::HighLight},
+                    {" gan", TextFormatFlag::NoFlag}},
+                   10);
+
+        triggerByName("gan");
+        assertText(ic->inputPanel().preedit(),
+                   {{"wo fan gan", TextFormatFlag::HighLight}}, 10);
+
+        // Selecting "我" keeps only remaining pinned part highlighted.
+        findAndSelectCandidate(ic, "我");
+        assertText(ic->inputPanel().preedit(),
+                   {{"我", TextFormatFlag::NoFlag},
+                    {"fan gan", TextFormatFlag::HighLight}},
+                   10);
+
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        assertText(ic->inputPanel().preedit(),
+                   {{"wo fan gan", TextFormatFlag::HighLight}}, 10);
+
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        assertText(ic->inputPanel().preedit(),
+                   {{"wo fan", TextFormatFlag::HighLight},
+                    {" gan", TextFormatFlag::NoFlag}},
+                   10);
+
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        assertText(ic->inputPanel().preedit(),
+                   {{"wo", TextFormatFlag::HighLight},
+                    {" fang an", TextFormatFlag::NoFlag}},
+                   10);
+
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        assertText(ic->inputPanel().preedit(),
+                   {{"wo fang an", TextFormatFlag::NoFlag}}, 10);
+
+        // 2. Leading separator before pin and separator between pins.
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        typeString("xi''an");
+        findAndSelectCandidate(ic, "西");
+        triggerByName("an");
+        assertText(ic->inputPanel().preedit(),
+                   {{"西'' ", TextFormatFlag::NoFlag},
+                    {"an", TextFormatFlag::HighLight}},
+                   8);
+
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        typeString("xi'an");
+        triggerByName("xi");
+        assertText(ic->inputPanel().preedit(),
+                   {{"xi", TextFormatFlag::HighLight},
+                    {" ' an", TextFormatFlag::NoFlag}},
+                   7);
+        triggerByName("an");
+        assertText(ic->inputPanel().preedit(),
+                   {{"xi ' an", TextFormatFlag::HighLight}}, 7);
+
+        // 3. Client preedit in ComposingPinyin mode (cursor at actual position
+        // vs fixed at beginning).
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        ic->setCapabilityFlags(CapabilityFlag::Preedit);
+        RawConfig config;
+        config.setValueByPath("PreeditMode", "Composing pinyin");
+        config.setValueByPath("PreeditCursorPositionAtBeginning", "False");
+        pinyin->setConfig(config);
+
+        typeString("xian");
+        triggerByName("xi");
+        assertText(
+            ic->inputPanel().clientPreedit(),
+            {{"xi", {TextFormatFlag::HighLight, TextFormatFlag::Underline}},
+             {" an", TextFormatFlag::Underline}},
+            5);
+
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        config.setValueByPath("PreeditCursorPositionAtBeginning", "True");
+        pinyin->setConfig(config);
+
+        typeString("xian");
+        triggerByName("xi");
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key(FcitxKey_Left),
+                                                    false);
+        assertText(
+            ic->inputPanel().clientPreedit(),
+            {{"xi",
+              {TextFormatFlag::HighLight, TextFormatFlag::Underline,
+               TextFormatFlag::Bold}},
+             {" a", {TextFormatFlag::HighLight, TextFormatFlag::Underline}},
+             {"n", TextFormatFlag::Underline}},
+            0);
+
+        // 4. PinyinPreeditMode::Pinyin with multibyte "ü" and Shuangpin.
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        ic->setCapabilityFlags(CapabilityFlags{});
+        config.setValueByPath("PinyinInPreedit", "True");
+        pinyin->setConfig(config);
+
+        typeString("lve");
+        triggerByName("lü");
+        assertText(
+            ic->inputPanel().preedit(),
+            {{"lü", TextFormatFlag::HighLight}, {" e", TextFormatFlag::NoFlag}},
+            5);
+
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        instance->setCurrentInputMethod(ic, "shuangpin", true);
+        typeString("nihk");
+        triggerByName("ni");
+        assertText(ic->inputPanel().preedit(),
+                   {{"ni", TextFormatFlag::HighLight},
+                    {" hao", TextFormatFlag::NoFlag}},
+                   6);
+
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        config.setValueByPath("PinyinInPreedit", "False");
+        pinyin->setConfig(config);
+    });
+}
+
 void testPin(Instance *instance) {
     instance->eventDispatcher().schedule([instance]() {
         auto *testfrontend = instance->addonManager().addon("testfrontend");
@@ -1156,6 +1344,7 @@ int main() {
     testPinyinTabFilter(&instance);
     testPinyinTabContinuousPin(&instance);
     testPinyinTabFilterWithSeparator(&instance);
+    testPinyinPinnedPreeditHighlight(&instance);
     testPin(&instance);
     testQuickPhraseTrigger(&instance);
     testVQuickPhraseTrigger(&instance);
