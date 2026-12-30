@@ -550,6 +550,46 @@ void testPinyinTabContinuousPin(Instance *instance) {
         FCITX_ASSERT(ic->inputPanel().preedit().toString() == "xi a");
         config.setValueByPath("BackSpaceToUnselect", "True");
         pinyin->setConfig(config);
+
+        // Active pin in the unselected part suppresses custom phrase lookup,
+        // while unpinned unselected input (including after partial selection)
+        // still matches custom phrases.
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        typeString("xian");
+        {
+            const auto xianIdx = findCandidateOrDie(ic, "西安");
+            auto *candidateList = ic->inputPanel().candidateList().get();
+            const auto &cand =
+                candidateList->toBulk()->candidateFromAll(xianIdx);
+            auto *actionable = candidateList->toActionable();
+            FCITX_ASSERT(actionable);
+            // Pin "西安" to top as custom phrase for "xian".
+            actionable->triggerAction(cand, 1);
+        }
+        FCITX_ASSERT(findCandidateOrDie(ic, "西安") == 0);
+
+        triggerByName("xian");
+        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
+
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(findCandidateOrDie(ic, "西安") == 0);
+
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
+        typeString("nixian");
+        findAndSelectCandidate(ic, "你");
+        FCITX_ASSERT(findCandidateOrDie(ic, "西安") == 0);
+        triggerByName("xian");
+        FCITX_ASSERT(findCandidate(ic, "西安") < 0);
+        testfrontend->call<ITestFrontend::keyEvent>(
+            uuid, Key(FcitxKey_BackSpace), false);
+        FCITX_ASSERT(findCandidateOrDie(ic, "西安") == 0);
+        {
+            auto *candidateList = ic->inputPanel().candidateList().get();
+            const auto &cand = candidateList->toBulk()->candidateFromAll(0);
+            candidateList->toActionable()->triggerAction(cand, 2);
+        }
+        testfrontend->call<ITestFrontend::keyEvent>(uuid, Key("Escape"), false);
     });
 }
 

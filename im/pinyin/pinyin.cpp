@@ -522,6 +522,7 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
         // Precompute some values.
         const auto selectedLength = context.selectedLength();
         const auto selectedSentence = context.selectedSentence();
+        const bool hasPinnedPinyin = context.pinnedEnd() > selectedLength;
 
         const bool fullResult = (context.cursor() == context.size() ||
                                  context.cursor() == context.selectedLength());
@@ -536,36 +537,34 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
                            std::unique_ptr<PinyinAbstractCandidateWord>>
             customCandidateMap;
         /// Create custom phrase candidate {{{
-        do {
-            const auto *results = customPhrase_.lookup(pyBeforeCursor);
-            if (!results) {
-                break;
-            }
-            for (const auto &result : *results) {
-                if (result.order() <= 0) {
-                    continue;
+        if (!hasPinnedPinyin) {
+            if (const auto *results = customPhrase_.lookup(pyBeforeCursor)) {
+                for (const auto &result : *results) {
+                    if (result.order() <= 0) {
+                        continue;
+                    }
+                    auto phrase = result.evaluate(
+                        [this, inputContext](std::string_view key) {
+                            return evaluateCustomPhrase(inputContext, key);
+                        });
+                    if (customCandidateMap.contains(phrase)) {
+                        continue;
+                    }
+                    std::string customPhrase =
+                        result.isDynamic() ? result.value() : phrase;
+                    customCandidateMap.emplace(
+                        phrase, std::make_unique<CustomPhraseCandidateWord>(
+                                    this, pyBeforeCursor.size(),
+                                    CandidateOrder{result.order() - 1,
+                                                   customCandidateMap.size()},
+                                    phrase, std::move(customPhrase)));
                 }
-                auto phrase =
-                    result.evaluate([this, inputContext](std::string_view key) {
-                        return evaluateCustomPhrase(inputContext, key);
-                    });
-                if (customCandidateMap.contains(phrase)) {
-                    continue;
-                }
-                std::string customPhrase =
-                    result.isDynamic() ? result.value() : phrase;
-                customCandidateMap.emplace(
-                    phrase, std::make_unique<CustomPhraseCandidateWord>(
-                                this, pyBeforeCursor.size(),
-                                CandidateOrder{result.order() - 1,
-                                               customCandidateMap.size()},
-                                phrase, std::move(customPhrase)));
             }
-        } while (false);
+        }
         /// }}}
 
         /// Create cloud candidate. {{{
-        if (*config_.cloudPinyinEnabled && cloudpinyin() &&
+        if (!hasPinnedPinyin && *config_.cloudPinyinEnabled && cloudpinyin() &&
             !inputContext->capabilityFlags().testAny(
                 CapabilityFlag::PasswordOrSensitive) &&
             fullResult) {
@@ -593,7 +592,7 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
         /// Create spell candidate {{{
         auto [parsedPy, parsedPyCursor] = state->context_.preeditWithCursor(
             libime::PinyinPreeditMode::RawText);
-        if (*config_.spellEnabled && spell() &&
+        if (!hasPinnedPinyin && *config_.spellEnabled && spell() &&
             parsedPyCursor >= selectedSentence.size() &&
             selectedLength <= context.cursor()) {
             const auto parsedPyLength =
@@ -641,8 +640,8 @@ void PinyinEngine::updateUI(InputContext *inputContext) {
         /// }}}
 
         /// Create stroke candidate {{{
-        if (*config_.strokeCandidateEnabled && pinyinhelper() &&
-            context.selectedLength() == 0 && fullResult &&
+        if (!hasPinnedPinyin && *config_.strokeCandidateEnabled &&
+            pinyinhelper() && context.selectedLength() == 0 && fullResult &&
             isStroke(context.userInput())) {
             int limit = (context.userInput().size() + 4) / 5;
             limit = std::min(limit, 3);
