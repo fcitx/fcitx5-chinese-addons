@@ -816,6 +816,44 @@ void testPinyinPinnedPreeditHighlight(Instance *instance) {
     });
 }
 
+void testPinyinCorrectionLayout(Instance *instance) {
+    instance->eventDispatcher().schedule([instance]() {
+        auto *pinyin = instance->addonManager().addon("pinyin");
+        FCITX_ASSERT(pinyin);
+        auto *testfrontend = instance->addonManager().addon("testfrontend");
+        auto uuid =
+            testfrontend->call<ITestFrontend::createInputContext>("testapp");
+        auto *ic = instance->inputContextManager().findByUUID(uuid);
+        FCITX_ASSERT(ic);
+        instance->setCurrentInputMethod(ic, "pinyin", true);
+
+        auto typeString = [testfrontend, &uuid, ic](std::string_view str) {
+            ic->reset();
+            for (char c : str) {
+                testfrontend->call<ITestFrontend::keyEvent>(
+                    uuid, Key(std::string(1, c)), false);
+            }
+        };
+
+        // 'l' is vertically below 'o' on QWERTY (not same-row adjacent),
+        // so "zhlngguo" -> "中国" requires QWERTY (2D).
+        RawConfig config;
+        config.setValueByPath("Fuzzy/Correction", "QWERTY");
+        pinyin->setConfig(config);
+        typeString("zhlngguo");
+        FCITX_ASSERT(findCandidate(ic, "中国") < 0);
+
+        config.setValueByPath("Fuzzy/Correction", "QWERTY (2D)");
+        pinyin->setConfig(config);
+        typeString("zhlngguo");
+        findCandidateOrDie(ic, "中国");
+
+        config.setValueByPath("Fuzzy/Correction", "None");
+        pinyin->setConfig(config);
+        ic->reset();
+    });
+}
+
 void testPin(Instance *instance) {
     instance->eventDispatcher().schedule([instance]() {
         auto *testfrontend = instance->addonManager().addon("testfrontend");
@@ -1345,6 +1383,7 @@ int main() {
     testPinyinTabContinuousPin(&instance);
     testPinyinTabFilterWithSeparator(&instance);
     testPinyinPinnedPreeditHighlight(&instance);
+    testPinyinCorrectionLayout(&instance);
     testPin(&instance);
     testQuickPhraseTrigger(&instance);
     testVQuickPhraseTrigger(&instance);

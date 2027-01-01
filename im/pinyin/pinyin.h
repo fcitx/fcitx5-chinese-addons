@@ -121,9 +121,11 @@ FCITX_CONFIG_ENUM_NAME_WITH_I18N(
 enum class CorrectionLayout {
     None,
     Qwerty,
+    Qwerty2D,
 };
 
-FCITX_CONFIG_ENUM_NAME_WITH_I18N(CorrectionLayout, N_("None"), N_("QWERTY"))
+FCITX_CONFIG_ENUM_NAME_WITH_I18N(CorrectionLayout, N_("None"), N_("QWERTY"),
+                                 N_("QWERTY (2D)"))
 
 FCITX_CONFIGURATION(
     FuzzyConfig, Option<bool> ue{this, "VE_UE", _("ue -> ve"), true};

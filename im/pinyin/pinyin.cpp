@@ -1225,6 +1225,11 @@ void PinyinEngine::populateConfig() {
                 std::make_shared<libime::PinyinCorrectionProfile>(
                     libime::BuiltinPinyinCorrectionProfile::Qwerty);
             break;
+        case CorrectionLayout::Qwerty2D:
+            correctionProfile =
+                std::make_shared<libime::PinyinCorrectionProfile>(
+                    libime::BuiltinPinyinCorrectionProfile::Qwerty2D);
+            break;
         }
         ime_->setCorrectionProfile(std::move(correctionProfile));
     }
